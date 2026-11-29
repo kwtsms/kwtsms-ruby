@@ -27,6 +27,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          # 2026-11-29 10:39 +03: gh has no checkout here, so name the repo (run failed 'not a git repository'; repo sweep)
+          GH_REPO: ${{ github.repository }}
         run: |
           gh pr review "$PR_NUMBER" --approve
           gh pr merge "$PR_NUMBER" --auto --squash
