@@ -363,7 +363,8 @@ module KwtSMS
         if data && data["result"] == "OK"
           msg_ids << (data["msg-id"] || "")
           total_nums += (data["numbers"] || batch.length).to_i
-          total_pts += (data["points-charged"] || 0).to_i
+          # 2026-12-03 21:55 +03: to_f, the API may return decimal credits; to_i cut 1.5 to 1 (#2172)
+          total_pts += (data["points-charged"] || 0).to_f
           if data.key?("balance-after")
             last_balance = data["balance-after"].to_f
             @cached_balance = last_balance
@@ -393,7 +394,8 @@ module KwtSMS
         "bulk" => true,
         "batches" => total_batches,
         "numbers" => total_nums,
-        "points-charged" => total_pts,
+        # 2026-12-03 21:55 +03: whole totals stay Integer as before (#2172)
+        "points-charged" => (total_pts % 1).zero? ? total_pts.to_i : total_pts,
         "balance-after" => last_balance,
         "msg-ids" => msg_ids,
         "errors" => errors

@@ -579,6 +579,23 @@ class TestClientSendBulk < Minitest::Test
     end
   end
 
+  # 2026-12-03 21:55 +03: decimal credits in batch replies are summed, not cut (#2172)
+  def test_bulk_send_keeps_decimal_points
+    numbers = (1..201).map { |i| "9659876#{i.to_s.rjust(4, '0')}" }
+    stub_request(:post, "https://www.kwtsms.com/API/send/")
+      .to_return(status: 200, body: { "result" => "OK", "msg-id" => "B1", "numbers" => 200,
+                                      "points-charged" => 300.5, "balance-after" => 699.5 }.to_json,
+                 headers: { "Content-Type" => "application/json" }).then
+      .to_return(status: 200, body: { "result" => "OK", "msg-id" => "B2", "numbers" => 1,
+                                      "points-charged" => 1.5, "balance-after" => 698 }.to_json,
+                 headers: { "Content-Type" => "application/json" })
+    @client.stub(:sleep, nil) do
+      result = @client.send_sms(numbers, "Bulk test")
+      assert_equal 302, result["points-charged"]
+      assert_kind_of Integer, result["points-charged"]
+    end
+  end
+
   # 2026-11-05 08:07 +03: replaces the live 250-number bulk test (it sent to generated
   # numbers that belong to real people); same 200 + 50 batching, webmock only, int-testnumber.
   def test_bulk_send_250_numbers_batches_200_and_50
