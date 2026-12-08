@@ -71,7 +71,7 @@ Create a `.env` file or set environment variables:
 KWTSMS_USERNAME=ruby_username
 KWTSMS_PASSWORD=ruby_password
 KWTSMS_SENDER_ID=YOUR-SENDER
-KWTSMS_TEST_MODE=1
+KWTSMS_TEST_MODE=1                # 1 (or true) = test mode
 KWTSMS_LOG_FILE=kwtsms.log
 ```
 

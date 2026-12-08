@@ -61,6 +61,25 @@ class TestClientFromEnv < Minitest::Test
     assert client.test_mode
   end
 
+  # 2026-12-08 14:25 +03: KWTSMS_TEST_MODE parsing, true/yes/on accepted (was only "1"), #2172
+  def test_from_env_test_mode_values
+    saved = ENV["KWTSMS_TEST_MODE"]
+    ENV["KWTSMS_USERNAME"] = "ruby_username"
+    ENV["KWTSMS_PASSWORD"] = "ruby_password"
+    { "1" => true, "true" => true, "TRUE" => true, " yes " => true, "on" => true,
+      "0" => false, "false" => false, "" => false, nil => false }.each do |value, expected|
+      if value.nil?
+        ENV.delete("KWTSMS_TEST_MODE")
+      else
+        ENV["KWTSMS_TEST_MODE"] = value
+      end
+      client = KwtSMS::Client.from_env(env_file: "/nonexistent/.env")
+      assert_equal expected, client.test_mode, "KWTSMS_TEST_MODE=#{value.inspect}"
+    end
+  ensure
+    saved.nil? ? ENV.delete("KWTSMS_TEST_MODE") : ENV["KWTSMS_TEST_MODE"] = saved
+  end
+
   def test_from_env_raises_without_credentials
     ENV.delete("KWTSMS_USERNAME")
     ENV.delete("KWTSMS_PASSWORD")
