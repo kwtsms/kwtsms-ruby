@@ -144,6 +144,8 @@ Response on success:
 }
 ```
 
+Credit values (`points-charged`, `balance-after`, balance) use the exact decimal values when the API sends them.
+
 **Never call `balance` after `send_sms`.** The send response already includes your updated balance in `balance-after`.
 
 ### send_with_retry

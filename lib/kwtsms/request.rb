@@ -28,6 +28,24 @@ module KwtSMS
     app.empty? ? lib : "#{app} #{lib}"
   end
 
+  # 2026-12-09 15:39 +03: prefer *-exact credit fields (#2172)
+  # Use the decimal *-exact credit fields when the API sends them (accounts with a credit
+  # factor above 1.00): the plain key then holds the exact value, the *-exact key is kept.
+  # Answers without *-exact keys are returned unchanged.
+  def self.prefer_exact(data)
+    return data unless data.is_a?(Hash)
+
+    out = data
+    %w[available purchased points-charged balance-after].each do |key|
+      exact = data["#{key}-exact"]
+      next unless exact.is_a?(Numeric)
+
+      out = data.dup if out.equal?(data)
+      out[key] = exact
+    end
+    out
+  end
+
   # POST to a kwtSMS REST/JSON API endpoint.
   #
   # Always sets Content-Type and Accept: application/json.
@@ -81,7 +99,7 @@ module KwtSMS
 
       # For HTTP errors (4xx/5xx), kwtSMS returns JSON error details in the body.
       # If we successfully parsed the JSON, return it like a normal response.
-      return data
+      return prefer_exact(data) # 2026-12-09 15:39 +03: prefer *-exact credit fields (#2172)
 
     rescue Net::OpenTimeout, Net::ReadTimeout => e
       err = "Network error: connection timed out"

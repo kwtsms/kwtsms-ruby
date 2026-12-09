@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Error codes ERR034, ERR035, ERR036.
 - KWTSMS_TEST_MODE also accepts true, yes and on (any case).
 
+### Changed
+
+- Credit values use the exact decimal values when the API sends them.
+
 ### Fixed
 - Bug fixes.
 
