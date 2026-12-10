@@ -64,7 +64,7 @@ module KwtSMS
     #
     # Optional env vars:
     #   KWTSMS_SENDER_ID : Sender ID (default: "KWT-SMS")
-    #   KWTSMS_TEST_MODE : "1" to queue without delivering (default: "0")
+    #   KWTSMS_TEST_MODE : "1" or "true" (also yes, on) to queue without delivering (default: "0")
     #   KWTSMS_LOG_FILE  : JSONL log path (default: "kwtsms.log")
     def self.from_env(env_file: ".env")
       file_env = KwtSMS.load_env_file(env_file)
@@ -82,7 +82,8 @@ module KwtSMS
       username  = get.call("KWTSMS_USERNAME")
       password  = get.call("KWTSMS_PASSWORD")
       sender_id = get.call("KWTSMS_SENDER_ID", "KWT-SMS")
-      test_mode = get.call("KWTSMS_TEST_MODE", "0") == "1"
+      # 2026-12-08 14:25 +03: 1, true, yes, on (any case, trimmed) enable test mode; was == "1" only, so true sent live. #2172
+      test_mode = %w[1 true yes on].include?(get.call("KWTSMS_TEST_MODE", "0").strip.downcase)
       log_file  = get.call("KWTSMS_LOG_FILE", "kwtsms.log")
 
       missing = []

@@ -71,7 +71,7 @@ Create a `.env` file or set environment variables:
 KWTSMS_USERNAME=ruby_username
 KWTSMS_PASSWORD=ruby_password
 KWTSMS_SENDER_ID=YOUR-SENDER
-KWTSMS_TEST_MODE=1
+KWTSMS_TEST_MODE=1                # 1 (or true) = test mode
 KWTSMS_LOG_FILE=kwtsms.log
 ```
 
@@ -143,6 +143,8 @@ Response on success:
   "balance-after" => 149.0
 }
 ```
+
+Credit values (`points-charged`, `balance-after`, balance) use the exact decimal values when the API sends them.
 
 **Never call `balance` after `send_sms`.** The send response already includes your updated balance in `balance-after`.
 
