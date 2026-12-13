@@ -102,4 +102,4 @@ Every call returns a Hash. Check `result["result"] == "OK"` for success, or read
 
 - [API Documentation (PDF)](https://www.kwtsms.com/doc/KwtSMS.com_API_Documentation_v41.pdf)
 - [Support Center](https://www.kwtsms.com/support.html)
-- [FAQ](https://www.kwtsms.com/faq_all.php)
+- [FAQ](https://www.kwtsms.com/faq/)
