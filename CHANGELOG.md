@@ -47,7 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- Built-in CLI tool (replaced by standalone [kwtsms-cli](https://github.com/boxlinknet/kwtsms-cli))
+- Built-in CLI tool (replaced by standalone [kwtsms-cli](https://github.com/kwtsms/kwtsms-cli))
 
 ## [0.2.0] - 2026-03-07
 
@@ -73,7 +73,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero external runtime dependencies.
 - Test suite and examples.
 
-[0.3.1]: https://github.com/boxlinknet/kwtsms-ruby/releases/tag/v0.3.1
-[0.3.0]: https://github.com/boxlinknet/kwtsms-ruby/releases/tag/v0.3.0
-[0.2.0]: https://github.com/boxlinknet/kwtsms-ruby/releases/tag/v0.2.0
-[0.1.0]: https://github.com/boxlinknet/kwtsms-ruby/releases/tag/v0.1.0
+[0.3.1]: https://github.com/kwtsms/kwtsms-ruby/releases/tag/v0.3.1
+[0.3.0]: https://github.com/kwtsms/kwtsms-ruby/releases/tag/v0.3.0
+[0.1.0]: https://github.com/kwtsms/kwtsms-ruby/releases/tag/v0.1.0
