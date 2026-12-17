@@ -3,7 +3,7 @@ name: Dependabot Auto-Merge
 on:
   pull_request:
 
-# 2026-11-08 13:40 +03: read-only token by default; jobs that write declare it (Scorecard TokenPermissions, repo sweep)
+# read-only token by default; jobs that write declare it (Scorecard TokenPermissions)
 permissions:
   contents: read
 
@@ -27,7 +27,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          # 2026-11-29 10:39 +03: gh has no checkout here, so name the repo (run failed 'not a git repository'; repo sweep)
+          # gh has no checkout here, so name the repo (run failed 'not a git repository')
           GH_REPO: ${{ github.repository }}
         run: |
           gh pr review "$PR_NUMBER" --approve

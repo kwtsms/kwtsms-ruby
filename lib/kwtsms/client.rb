@@ -21,10 +21,10 @@ module KwtSMS
   #   ok, balance, err = sms.verify
   #   result = sms.send_sms("965XXXXXXXX", "Your OTP for MYAPP is: 123456")
   #   result = sms.send_sms("965XXXXXXXX", "Hello", sender: "OTHER-ID")
-  #   2026-11-05 08:07 +03: placeholder instead of a sample mobile number (it belongs to a real person), int-testnumber.
+  #   placeholder instead of a sample mobile number (it belongs to a real person).
   #   balance = sms.balance
   class Client
-    # 2026-11-05 14:19 +03: user_agent reader added, the User-Agent sent on every call (#939).
+    # user_agent reader added, the User-Agent sent on every call.
     attr_reader :username, :sender_id, :test_mode, :log_file,
                 :cached_balance, :cached_purchased, :user_agent
 
@@ -34,11 +34,11 @@ module KwtSMS
     # @param test_mode [Boolean] When true, messages are queued but not delivered (default: false)
     # @param log_file [String] Path to JSONL log file. Set to "" to disable logging.
     # @param app_name [String] Optional product token of the calling app or plugin, e.g. "kwtsms-wordpress/3.5.2",
-    #   sent before the library token in the User-Agent (2026-11-05 14:19 +03, #939).
+    #   sent before the library token in the User-Agent.
     def initialize(username, password, sender_id: "KWT-SMS", test_mode: false, log_file: "kwtsms.log", app_name: "")
       raise ArgumentError, "username and password are required" if username.nil? || username.empty? || password.nil? || password.empty?
 
-      # 2026-11-05 14:19 +03: identify the caller to the API (name and version only, no personal data), #939.
+      # identify the caller to the API (name and version only, no personal data).
       @user_agent = KwtSMS.build_user_agent(app_name)
       @username = username
       @password = password
@@ -82,7 +82,7 @@ module KwtSMS
       username  = get.call("KWTSMS_USERNAME")
       password  = get.call("KWTSMS_PASSWORD")
       sender_id = get.call("KWTSMS_SENDER_ID", "KWT-SMS")
-      # 2026-12-08 14:25 +03: 1, true, yes, on (any case, trimmed) enable test mode; was == "1" only, so true sent live. #2172
+      # 1, true, yes, on (any case, trimmed) enable test mode; was == "1" only, so true sent live
       test_mode = %w[1 true yes on].include?(get.call("KWTSMS_TEST_MODE", "0").strip.downcase)
       log_file  = get.call("KWTSMS_LOG_FILE", "kwtsms.log")
 
@@ -100,7 +100,7 @@ module KwtSMS
     #   balance: Float or nil
     #   error:   nil or error message string
     def verify
-      data = KwtSMS.api_request("balance", creds, @log_file, @user_agent) # 2026-11-05 14:19 +03: UA (#939)
+      data = KwtSMS.api_request("balance", creds, @log_file, @user_agent) # UA
       if data["result"] == "OK"
         @cached_balance = data["available"].to_f
         @cached_purchased = data["purchased"].to_f
@@ -126,7 +126,7 @@ module KwtSMS
     # List sender IDs registered on this account via /senderid/.
     # Returns a consistent hash. Never raises, never crashes.
     def senderids
-      data = KwtSMS.api_request("senderid", creds, @log_file, @user_agent) # 2026-11-05 14:19 +03: UA (#939)
+      data = KwtSMS.api_request("senderid", creds, @log_file, @user_agent) # UA
       if data["result"] == "OK"
         { "result" => "OK", "senderids" => data["senderid"] || [] }
       else
@@ -140,7 +140,7 @@ module KwtSMS
     # List active country prefixes via /coverage/.
     # Returns the full API response hash with error enrichment.
     def coverage
-      data = KwtSMS.api_request("coverage", creds, @log_file, @user_agent) # 2026-11-05 14:19 +03: UA (#939)
+      data = KwtSMS.api_request("coverage", creds, @log_file, @user_agent) # UA
       KwtSMS.enrich_error(data)
     rescue RuntimeError => e
       { "result" => "ERROR", "code" => "NETWORK", "description" => e.message,
@@ -187,7 +187,7 @@ module KwtSMS
 
       payload = creds.merge("mobile" => valid_normalized.join(","))
       begin
-        data = KwtSMS.api_request("validate", payload, @log_file, @user_agent) # 2026-11-05 14:19 +03: UA (#939)
+        data = KwtSMS.api_request("validate", payload, @log_file, @user_agent) # UA
         if data["result"] == "OK"
           mobile = data["mobile"] || {}
           result["ok"] = mobile["OK"] || []
@@ -269,7 +269,7 @@ module KwtSMS
           "test" => @test_mode ? "1" : "0"
         )
         begin
-          result = KwtSMS.api_request("send", payload, @log_file, @user_agent) # 2026-11-05 14:19 +03: UA (#939)
+          result = KwtSMS.api_request("send", payload, @log_file, @user_agent) # UA
         rescue RuntimeError => e
           return {
             "result" => "ERROR",
@@ -298,7 +298,7 @@ module KwtSMS
     # charged. Retry is off by default: ERR028 is returned like any other error
     # unless max_retries > 0. All other errors are returned immediately.
     #
-    # 2026-10-22 15:34 +03: retry off by default and wait is a parameter (default 10),
+    # retry off by default and wait is a parameter (default 10),
     # was a hardcoded 3 retries x 16 s. The ERR028 window is per account, not a fixed 15 s.
     #
     # @param mobile [String, Array<String>] Phone number(s)
@@ -352,7 +352,7 @@ module KwtSMS
         waits.each_with_index do |wait, attempt|
           sleep(wait) if wait > 0
           begin
-            data = KwtSMS.api_request("send", payload, @log_file, @user_agent) # 2026-11-05 14:19 +03: UA (#939)
+            data = KwtSMS.api_request("send", payload, @log_file, @user_agent) # UA
           rescue RuntimeError => e
             errors << { "batch" => i + 1, "code" => "NETWORK", "description" => e.message }
             data = nil
@@ -364,7 +364,7 @@ module KwtSMS
         if data && data["result"] == "OK"
           msg_ids << (data["msg-id"] || "")
           total_nums += (data["numbers"] || batch.length).to_i
-          # 2026-12-03 21:55 +03: to_f, the API may return decimal credits; to_i cut 1.5 to 1 (#2172)
+          # to_f, the API may return decimal credits; to_i cut 1.5 to 1
           total_pts += (data["points-charged"] || 0).to_f
           if data.key?("balance-after")
             last_balance = data["balance-after"].to_f
@@ -395,7 +395,7 @@ module KwtSMS
         "bulk" => true,
         "batches" => total_batches,
         "numbers" => total_nums,
-        # 2026-12-03 21:55 +03: whole totals stay Integer as before (#2172)
+        # whole totals stay Integer as before
         "points-charged" => (total_pts % 1).zero? ? total_pts.to_i : total_pts,
         "balance-after" => last_balance,
         "msg-ids" => msg_ids,

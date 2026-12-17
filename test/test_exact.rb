@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 # FILE:      test/test_exact.rb
-# CREATED:   2026-12-09 15:39 +03
-# TASK:      #2172
 # AUTHOR:    M Alhassoun
 # WHAT:      Tests that the *-exact credit fields are preferred over the rounded plain fields.
 # WHY:       Accounts with a credit factor above 1.00 get rounded integers plus decimal *-exact fields.

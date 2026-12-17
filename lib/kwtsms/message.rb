@@ -57,7 +57,7 @@ module KwtSMS
   # Does NOT strip Arabic letters. Arabic text is fully supported.
   # Returns "" if the entire message was emoji or invisible characters.
   # Removes HTML tags: same result as text.gsub(/<[^>]*>/, "") but linear on long runs of "<".
-  # 2026-11-08 13:37 +03: repo sweep (CodeQL rb/polynomial-redos).
+  # CodeQL rb/polynomial-redos.
   def self.strip_tags(text)
     out = +""
     i = 0
@@ -80,7 +80,7 @@ module KwtSMS
     text = text.tr(ARABIC_DIGITS + EXTENDED_ARABIC_DIGITS, LATIN_DIGITS)
 
     # 2. Strip HTML tags
-    text = strip_tags(text) # 2026-11-08 13:37 +03: linear, same result as gsub(/<[^>]*>/, "") (CodeQL rb/polynomial-redos)
+    text = strip_tags(text) # linear, same result as gsub(/<[^>]*>/, "") (CodeQL rb/polynomial-redos)
 
     # 3. Remove emojis and pictographic characters, hidden chars, directional chars,
     #    and C0/C1 control characters (except \n and \t)

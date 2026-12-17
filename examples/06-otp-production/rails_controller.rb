@@ -17,10 +17,10 @@
 #   OTP_SERVICE = KwtSMS::OTP::Service.new(KWTSMS_CLIENT, OTP_STORE, app_name: "MyApp")
 #   OTP_RATE_LIMITER = KwtSMS::OTP::RateLimiter.new
 
-# 2026-11-08 13:53 +03: Rails' default CSRF protection stays on (ApplicationController). Your page's JavaScript sends the
+# Rails' default CSRF protection stays on (ApplicationController). Your page's JavaScript sends the
 # token from <%= csrf_meta_tags %> in the X-CSRF-Token header (Rails UJS / Turbo do it for you).
 class OtpController < ApplicationController
-  protect_from_forgery with: :exception # 2026-11-08 14:05 +03: explicit, so it holds even if ApplicationController changes
+  protect_from_forgery with: :exception # explicit, so it holds even if ApplicationController changes
 
   # POST /otp/request
   # Body: { phone: "+965XXXXXXXX", captcha_token: "..." }

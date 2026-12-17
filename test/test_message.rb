@@ -135,7 +135,7 @@ class TestCleanMessage < Minitest::Test
     assert_equal "Hello  123", result
   end
 
-  # 2026-11-08 13:37 +03: strip_tags equals the old regex and stays linear (repo sweep, CodeQL)
+  # strip_tags equals the old regex and stays linear
   def test_strip_tags_matches_old_regex
     # expected values are what the old gsub(/<[^>]*>/, "") returned
     {"" => "", "plain" => "plain", "<b>x</b>" => "x", "a < b and c > d" => "a  d", "<a <b>" => "", "<<<" => "<<<", ">>><<" => ">>><<", "x<y" => "x<y", "<scr<script>ipt>" => "ipt>", "a<b>c<d" => "ac<d", "<>" => ""}.each do |c, want|

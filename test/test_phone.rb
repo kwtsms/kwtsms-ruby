@@ -2,8 +2,8 @@
 
 require_relative "test_helper"
 
-# 2026-11-05 08:07 +03: phone numbers come from KWTSMS_TEST_NUMBER via test_helper.rb
-# (env_test_number skips when unset); variants built at runtime, values never printed, int-testnumber.
+# phone numbers come from KWTSMS_TEST_NUMBER via test_helper.rb
+# (env_test_number skips when unset); variants built at runtime, values never printed.
 class TestNormalizePhone < Minitest::Test
   def test_strips_plus_prefix
     n = env_test_number
@@ -362,7 +362,7 @@ class TestValidatePhoneFormat < Minitest::Test
 
   # India
   def test_valid_india_mobile
-    # 2026-11-05 08:07 +03: old India sample contained the removed Kuwait sample digits, int-testnumber.
+    # old India sample contained the removed Kuwait sample digits.
     valid, error = KwtSMS.validate_phone_format("919123456780")
     assert valid
     assert_nil error

@@ -14,7 +14,7 @@
 # Utility functions:
 #   KwtSMS.normalize_phone("+965 XXXX XXXX")
 #
-# 2026-11-05 08:07 +03: placeholder instead of a sample mobile number (it belongs to a real person), int-testnumber.
+# placeholder instead of a sample mobile number (it belongs to a real person).
 #   KwtSMS.validate_phone_input("user@email.com")
 #   KwtSMS.clean_message("Hello \u{1F600} world")
 
