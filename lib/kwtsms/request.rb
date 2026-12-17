@@ -15,9 +15,9 @@ module KwtSMS
   # Build the User-Agent "[app token ]kwtsms-ruby/<VERSION>". The app token is caller input: anything
   # outside printable ASCII is removed (CR/LF would split the header), whitespace runs become "-",
   # leading/trailing "-" are trimmed, and it is cut to 64 characters. Empty means the library token only.
-  # 2026-11-05 14:19 +03: added so kwtSMS can count accounts per integration (#939).
+  # added so kwtSMS can count accounts per integration.
   def self.build_user_agent(app_name = "")
-    # 2026-11-08 13:37 +03: dashes trimmed by scanning; /\A-+|-+\z/ is quadratic on long "-" runs (CodeQL rb/polynomial-redos)
+    # dashes trimmed by scanning; /\A-+|-+\z/ is quadratic on long "-" runs (CodeQL rb/polynomial-redos)
     app = app_name.to_s.gsub(/[^\x20-\x7e]+/, "").strip.gsub(/\s+/, "-")
     first = 0
     last = app.length
@@ -28,13 +28,31 @@ module KwtSMS
     app.empty? ? lib : "#{app} #{lib}"
   end
 
+  # prefer *-exact credit fields
+  # Use the decimal *-exact credit fields when the API sends them (accounts with a credit
+  # factor above 1.00): the plain key then holds the exact value, the *-exact key is kept.
+  # Answers without *-exact keys are returned unchanged.
+  def self.prefer_exact(data)
+    return data unless data.is_a?(Hash)
+
+    out = data
+    %w[available purchased points-charged balance-after].each do |key|
+      exact = data["#{key}-exact"]
+      next unless exact.is_a?(Numeric)
+
+      out = data.dup if out.equal?(data)
+      out[key] = exact
+    end
+    out
+  end
+
   # POST to a kwtSMS REST/JSON API endpoint.
   #
   # Always sets Content-Type and Accept: application/json.
   # Strips password from log entry.
   # Returns parsed JSON hash.
   # Raises RuntimeError on network / HTTP / parse failure.
-  # 2026-11-05 14:19 +03: user_agent parameter added, sent on every call (#939).
+  # user_agent parameter added, sent on every call.
   def self.api_request(endpoint, payload, log_file = "", user_agent = nil)
     url = URI.parse("#{BASE_URL}#{endpoint}/")
 
@@ -61,7 +79,7 @@ module KwtSMS
       request = Net::HTTP::Post.new(url.path)
       request["Content-Type"] = "application/json"
       request["Accept"] = "application/json"
-      request["User-Agent"] = user_agent || build_user_agent # 2026-11-05 14:19 +03: kwtsms-ruby/<version> (#939)
+      request["User-Agent"] = user_agent || build_user_agent # kwtsms-ruby/<version>
       request.body = JSON.generate(payload)
 
       response = http.request(request)
@@ -81,7 +99,7 @@ module KwtSMS
 
       # For HTTP errors (4xx/5xx), kwtSMS returns JSON error details in the body.
       # If we successfully parsed the JSON, return it like a normal response.
-      return data
+      return prefer_exact(data) # prefer *-exact credit fields
 
     rescue Net::OpenTimeout, Net::ReadTimeout => e
       err = "Network error: connection timed out"

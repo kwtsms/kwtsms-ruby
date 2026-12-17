@@ -7,9 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
+## [0.5.0] - 2026-12-20
 
-- Bulk sends (more than 200 numbers) keep decimal credit values from the API in the `points-charged` total; before, 1.5 was counted as 1. Whole totals are still returned as an Integer.
+### Added
+- Error codes ERR034, ERR035, ERR036, ERR037 (HTTPS required).
+- KWTSMS_TEST_MODE also accepts true, yes and on (any case).
+
+### Changed
+
+- Credit values use the exact decimal values when the API sends them.
+
+### Fixed
+- Bug fixes.
 
 ## [0.4.0] - 2026-11-07
 

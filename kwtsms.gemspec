@@ -5,9 +5,9 @@ require_relative "lib/kwtsms/version"
 Gem::Specification.new do |spec|
   spec.name          = "kwtsms"
   spec.version       = KwtSMS::VERSION
-  # 2026-11-05 12:08 +03: author boxlink -> kwtSMS, owner decision 2026-11-05 00:34, int-license
+  # author boxlink -> kwtSMS
   spec.authors       = ["kwtSMS"]
-  # 2026-11-06 22:33 +03: contact email info@boxlink.net -> support@kwtsms.com (Boss ok 22:3x via manager, task #1012)
+  # contact email info@boxlink.net -> support@kwtsms.com
   spec.email         = ["support@kwtsms.com"]
 
   spec.summary       = "Ruby client for the kwtSMS API (kwtsms.com)"

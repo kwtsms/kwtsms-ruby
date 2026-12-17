@@ -5,7 +5,7 @@ on:
     tags:
       - "v*"
 
-# 2026-11-08 13:40 +03: read-only token by default; jobs that write declare it (Scorecard TokenPermissions, repo sweep)
+# read-only token by default; jobs that write declare it (Scorecard TokenPermissions)
 permissions:
   contents: read
 
@@ -34,7 +34,7 @@ jobs:
           fi
           echo "Version verified: $GEM_VERSION"
 
-      # 2026-11-05 08:13 +03: test number from the repo secret so no test skips at release (int-testnumber).
+      # test number from the repo secret so no test skips at release.
       - name: Run tests before publish
         env:
           KWTSMS_TEST_NUMBER: ${{ secrets.KWTSMS_TEST_NUMBER }}

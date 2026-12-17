@@ -1,4 +1,4 @@
-# Raw API — No Client Library
+# Raw API: No Client Library
 
 Call all 7 kwtSMS endpoints using only Ruby stdlib (`net/http` + `json`). No gems needed.
 
@@ -82,11 +82,11 @@ Every call returns a Hash. Check `result["result"] == "OK"` for success, or read
 
 ## Key Rules
 
-- **Always POST** — never GET (credentials leak in server logs)
-- **Always set both headers** — `Content-Type: application/json` and `Accept: application/json`
+- **Always POST**: never GET (credentials leak in server logs)
+- **Always set both headers**: `Content-Type: application/json` and `Accept: application/json`
 - **Phone numbers**: digits only, international format, no `+` or `00` prefix (e.g. `965XXXXXXXX`)
-- **Multiple numbers** — comma-separated, max 200 per request
-- **Test mode** — set `"test": "1"` during development; messages are queued but not delivered
+- **Multiple numbers**: comma-separated, max 200 per request
+- **Test mode**: set `"test": "1"` during development; messages are queued but not delivered
 - **Rate limit**: max 10 requests/second per IP; going well above that auto-blocks your IP
 - **Duplicate SMS protection (ERR028)**: opt-in per account. When on, sending the same message to a number within the account's window (10 seconds by default) rejects the whole request, and nothing is charged
 

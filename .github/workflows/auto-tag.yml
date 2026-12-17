@@ -5,10 +5,10 @@ on:
     branches: [main]
     paths:
       - "lib/kwtsms/version.rb"
-  # 2026-11-08 13:31 +03: manual run to re-check (repo sweep, Boss 13:29)
+  # manual run to re-check
   workflow_dispatch:
 
-# 2026-11-08 13:40 +03: read-only token by default; jobs that write declare it (Scorecard TokenPermissions, repo sweep)
+# read-only token by default; jobs that write declare it (Scorecard TokenPermissions)
 permissions:
   contents: read
 
@@ -43,7 +43,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ steps.version.outputs.new }}"
-          # 2026-11-08 13:31 +03: skip when the tag already exists (v0.4.0 was tagged by hand and this job failed)
+          # skip when the tag already exists (v0.4.0 was tagged by hand and this job failed)
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
             echo "$TAG already exists, nothing to do"; exit 0
           fi

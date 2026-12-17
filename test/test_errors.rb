@@ -7,7 +7,7 @@ class TestApiErrors < Minitest::Test
     expected_codes = %w[
       ERR001 ERR002 ERR003 ERR004 ERR005 ERR006 ERR007 ERR008 ERR009 ERR010
       ERR011 ERR012 ERR013 ERR019 ERR020 ERR021 ERR022 ERR023 ERR024 ERR025
-      ERR026 ERR027 ERR028 ERR029 ERR030 ERR031 ERR032 ERR033 ERR_INVALID_INPUT
+      ERR026 ERR027 ERR028 ERR029 ERR030 ERR031 ERR032 ERR033 ERR034 ERR035 ERR036 ERR037 ERR_INVALID_INPUT
     ]
     expected_codes.each do |code|
       assert KwtSMS::API_ERRORS.key?(code), "Missing error code: #{code}"
@@ -75,7 +75,7 @@ class TestEnrichError < Minitest::Test
     assert_includes result["action"].downcase, "country"
   end
 
-  # 2026-10-22 15:34 +03: assert the corrected ERR028 text, the window is per account, not 15 s.
+  # assert the corrected ERR028 text, the window is per account, not 15 s.
   def test_err028_says_too_soon
     data = { "result" => "ERROR", "code" => "ERR028" }
     result = KwtSMS.enrich_error(data)

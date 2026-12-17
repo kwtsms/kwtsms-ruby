@@ -6,7 +6,7 @@ require "minitest/autorun"
 require "webmock/minitest"
 require "json"
 
-# 2026-11-05 08:07 +03: shared test phone number helper, int-testnumber.
+# shared test phone number helper.
 # Tests must not hardcode a phone number. The number comes from the
 # KWTSMS_TEST_NUMBER environment variable (an international Kuwait mobile,
 # digits only, 965XXXXXXXX) and every test that needs it is skipped when it

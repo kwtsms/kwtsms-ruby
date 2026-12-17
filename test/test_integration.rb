@@ -4,10 +4,10 @@ require_relative "test_helper"
 
 # Real API integration tests. Skipped if RUBY_USERNAME / RUBY_PASSWORD not set.
 # Always uses test_mode: true (not delivered; credits held until you delete the
-# queued test messages from the Sending Queue). 2026-10-22 15:34 +03: corrected, test sends hold credits.
-# 2026-11-05 08:07 +03: sends go only to KWTSMS_TEST_NUMBER (env_test_number in test_helper.rb skips
+# queued test messages from the Sending Queue). Test sends hold credits.
+# sends go only to KWTSMS_TEST_NUMBER (env_test_number in test_helper.rb skips
 # when unset); the live 250-number bulk test is removed, batching is covered offline in
-# test_client.rb (test_bulk_send_250_numbers_batches_200_and_50), int-testnumber.
+# test_client.rb (test_bulk_send_250_numbers_batches_200_and_50).
 class TestIntegration < Minitest::Test
   def setup
     WebMock.allow_net_connect!
@@ -17,7 +17,7 @@ class TestIntegration < Minitest::Test
 
     skip "RUBY_USERNAME / RUBY_PASSWORD not set" unless @username && !@username.empty? && @password && !@password.empty?
 
-    # 2026-11-07 20:21 +03: pace live calls (security #946, incident 21445): the API bans bursts over about 8 calls in 10 s,
+    # pace live calls: the API bans bursts over about 8 calls in 10 s,
     # and 16 tests back to back made 9 calls in 3 s. 2 s per test keeps a run well under the limit.
     sleep 2
 
@@ -37,7 +37,7 @@ class TestIntegration < Minitest::Test
     assert_nil err
   end
 
-  # 2026-11-07 00:03 +03: wrong-credential test mocked; live failed logins trip the security log (task neg-auth-tests).
+  # wrong-credential test mocked; live failed logins trip the security log.
   # test_verify_wrong_credentials removed: covered offline by test_verify_auth_error (test_client.rb, mocked ERR003).
 
   # -- balance --
@@ -167,7 +167,7 @@ class TestIntegration < Minitest::Test
   # -- wrong sender id --
 
   def test_send_wrong_sender_id
-    # Expect error — 0 credits consumed; if OK, 1 credit
+    # Expect error: 0 credits consumed; if OK, 1 credit
     balance_before = @client.balance
 
     result = @client.send_sms(env_test_number, "Test wrong sender", sender: "NONEXISTENT-SENDER-12345")

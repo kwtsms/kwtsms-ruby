@@ -2,9 +2,9 @@
 
 require_relative "test_helper"
 
-# 2026-11-05 08:07 +03: phone numbers come from KWTSMS_TEST_NUMBER via test_helper.rb
+# phone numbers come from KWTSMS_TEST_NUMBER via test_helper.rb
 # (env_test_number skips when unset); pass-through fields use the placeholder; bulk tests use
-# generated numbers only against webmock stubs (never the network), int-testnumber.
+# generated numbers only against webmock stubs (never the network).
 
 class TestClientInitialization < Minitest::Test
   def test_creates_client_with_valid_credentials
@@ -59,6 +59,25 @@ class TestClientFromEnv < Minitest::Test
     assert_equal "ruby_username", client.username
     assert_equal "MY-SENDER", client.sender_id
     assert client.test_mode
+  end
+
+  # KWTSMS_TEST_MODE parsing, true/yes/on accepted (was only "1")
+  def test_from_env_test_mode_values
+    saved = ENV["KWTSMS_TEST_MODE"]
+    ENV["KWTSMS_USERNAME"] = "ruby_username"
+    ENV["KWTSMS_PASSWORD"] = "ruby_password"
+    { "1" => true, "true" => true, "TRUE" => true, " yes " => true, "on" => true,
+      "0" => false, "false" => false, "" => false, nil => false }.each do |value, expected|
+      if value.nil?
+        ENV.delete("KWTSMS_TEST_MODE")
+      else
+        ENV["KWTSMS_TEST_MODE"] = value
+      end
+      client = KwtSMS::Client.from_env(env_file: "/nonexistent/.env")
+      assert_equal expected, client.test_mode, "KWTSMS_TEST_MODE=#{value.inspect}"
+    end
+  ensure
+    saved.nil? ? ENV.delete("KWTSMS_TEST_MODE") : ENV["KWTSMS_TEST_MODE"] = saved
   end
 
   def test_from_env_raises_without_credentials
@@ -250,7 +269,7 @@ class TestClientSend < Minitest::Test
 
     result = @client.send_sms(env_test_number, "Hello")
     assert_equal "ERROR", result["result"]
-    # 2026-10-22 15:34 +03: ERR028 text no longer states a fixed 15 s.
+    # ERR028 text no longer states a fixed 15 s.
     assert_includes result["action"], "too soon"
   end
 
@@ -466,7 +485,7 @@ class TestClientSendWithRetry < Minitest::Test
         end
       end
 
-    # Stub sleep to avoid waiting in tests (2026-10-22 15:34 +03: wait is wait_seconds, no longer 16 s)
+    # Stub sleep to avoid waiting in tests (wait is wait_seconds, no longer 16 s)
     @client.stub(:sleep, nil) do
       result = @client.send_with_retry(env_test_number, "Hello", max_retries: 3)
       assert_equal "OK", result["result"]
@@ -502,7 +521,7 @@ class TestClientSendWithRetry < Minitest::Test
     assert_equal "ERR003", result["code"]
   end
 
-  # 2026-10-22 15:34 +03: retry is off by default (max_retries 0), wait defaults to 10 s.
+  # retry is off by default (max_retries 0), wait defaults to 10 s.
   def test_send_with_retry_default_does_not_retry
     call_count = 0
     stub_request(:post, "https://www.kwtsms.com/API/send/")
@@ -579,7 +598,7 @@ class TestClientSendBulk < Minitest::Test
     end
   end
 
-  # 2026-12-03 21:55 +03: decimal credits in batch replies are summed, not cut (#2172)
+  # decimal credits in batch replies are summed, not cut
   def test_bulk_send_keeps_decimal_points
     numbers = (1..201).map { |i| "9659876#{i.to_s.rjust(4, '0')}" }
     stub_request(:post, "https://www.kwtsms.com/API/send/")
@@ -596,8 +615,8 @@ class TestClientSendBulk < Minitest::Test
     end
   end
 
-  # 2026-11-05 08:07 +03: replaces the live 250-number bulk test (it sent to generated
-  # numbers that belong to real people); same 200 + 50 batching, webmock only, int-testnumber.
+  # replaces the live 250-number bulk test (it sent to generated
+  # numbers that belong to real people); same 200 + 50 batching, webmock only.
   def test_bulk_send_250_numbers_batches_200_and_50
     numbers = (0...250).map { |i| format("9659876%04d", i) }
     batch_sizes = []

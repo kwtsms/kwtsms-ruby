@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 # FILE:      test/test_user_agent.rb
-# CREATED:   2026-11-05 14:19 +03
-# TASK:      Vikunja #939 (int-measure-signups)
 # AUTHOR:    M Alhassoun
 # WHAT:      Unit tests for the User-Agent kwtsms-ruby/<VERSION> and the optional app_name token.
 # WHY:       kwtSMS counts accounts per integration from the User-Agent; it must be exact and header-safe.
@@ -50,7 +48,7 @@ class TestUserAgent < Minitest::Test
     assert_requested stub
   end
 
-  # 2026-11-08 13:37 +03: dash trim by scanning (repo sweep, CodeQL)
+  # dash trim by scanning
   def test_dashes_trimmed_and_fast
     assert_equal "x #{LIB}", KwtSMS.build_user_agent("--x--")
     t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)

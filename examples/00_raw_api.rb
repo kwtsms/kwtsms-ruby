@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# kwtSMS Raw API Example — No client library needed
+# kwtSMS Raw API Example: No client library needed
 # Copy any section below into your own code. Only requires Ruby stdlib.
 #
 # API docs: https://www.kwtsms.com/doc/KwtSMS.com_API_Documentation_v41.pdf
@@ -47,7 +47,7 @@ end
 
 # ── 1. Balance ───────────────────────────────────────────────────────────────
 
-divider "1. BALANCE — POST /API/balance/"
+divider "1. BALANCE: POST /API/balance/"
 
 result = api_request("balance")
 if result["result"] == "OK"
@@ -59,7 +59,7 @@ end
 
 # ── 2. Sender IDs ────────────────────────────────────────────────────────────
 
-divider "2. SENDER IDS — POST /API/senderid/"
+divider "2. SENDER IDS: POST /API/senderid/"
 
 result = api_request("senderid")
 if result["result"] == "OK"
@@ -75,7 +75,7 @@ end
 
 # ── 3. Coverage ──────────────────────────────────────────────────────────────
 
-divider "3. COVERAGE — POST /API/coverage/"
+divider "3. COVERAGE: POST /API/coverage/"
 
 result = api_request("coverage")
 if result["result"] == "OK"
@@ -87,7 +87,7 @@ end
 
 # ── 4. Validate Numbers ─────────────────────────────────────────────────────
 
-divider "4. VALIDATE — POST /API/validate/"
+divider "4. VALIDATE: POST /API/validate/"
 
 numbers_to_validate = "965XXXXXXXX,96512345678,123"
 
@@ -103,7 +103,7 @@ end
 
 # ── 5. Send SMS ──────────────────────────────────────────────────────────────
 
-divider "5. SEND SMS — POST /API/send/"
+divider "5. SEND SMS: POST /API/send/"
 
 result = api_request("send",
   "sender"  => SENDER_ID,
@@ -126,7 +126,7 @@ end
 
 # ── 6. Message Status ────────────────────────────────────────────────────────
 
-divider "6. STATUS — POST /API/status/"
+divider "6. STATUS: POST /API/status/"
 
 if msg_id
   result = api_request("status", "msgid" => msg_id)
@@ -137,12 +137,12 @@ if msg_id
     puts "  Error: [#{result['code']}] #{result['description']}"
   end
 else
-  puts "  Skipped — no msg-id from send step."
+  puts "  Skipped: no msg-id from send step."
 end
 
 # ── 7. Delivery Report (international only) ──────────────────────────────────
 
-divider "7. DLR — POST /API/dlr/"
+divider "7. DLR: POST /API/dlr/"
 
 if msg_id
   result = api_request("dlr", "msgid" => msg_id)
@@ -155,7 +155,7 @@ if msg_id
     puts "  Note: DLR only works for international (non-Kuwait) numbers."
   end
 else
-  puts "  Skipped — no msg-id from send step."
+  puts "  Skipped: no msg-id from send step."
 end
 
 puts "\n#{'─' * 60}"
