@@ -12,7 +12,7 @@
 
 ## Running Examples
 
-### With the gem (examples 01–06)
+### With the gem (examples 01-06)
 
 1. Install the gem:
    ```bash

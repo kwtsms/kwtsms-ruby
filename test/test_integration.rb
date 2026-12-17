@@ -167,7 +167,7 @@ class TestIntegration < Minitest::Test
   # -- wrong sender id --
 
   def test_send_wrong_sender_id
-    # Expect error — 0 credits consumed; if OK, 1 credit
+    # Expect error: 0 credits consumed; if OK, 1 credit
     balance_before = @client.balance
 
     result = @client.send_sms(env_test_number, "Test wrong sender", sender: "NONEXISTENT-SENDER-12345")
