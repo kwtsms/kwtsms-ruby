@@ -35,7 +35,7 @@ module KwtSMS
     # @param log_file [String] Path to JSONL log file. Set to "" to disable logging.
     # @param app_name [String] Optional product token of the calling app or plugin, e.g. "kwtsms-wordpress/3.5.2",
     #   sent before the library token in the User-Agent.
-    def initialize(username, password, sender_id: "KWT-SMS", test_mode: false, log_file: "kwtsms.log", app_name: "")
+    def initialize(username, password, sender_id: "KWT-SMS", test_mode: false, log_file: "", app_name: "")
       raise ArgumentError, "username and password are required" if username.nil? || username.empty? || password.nil? || password.empty?
 
       # identify the caller to the API (name and version only, no personal data).
@@ -65,7 +65,7 @@ module KwtSMS
     # Optional env vars:
     #   KWTSMS_SENDER_ID : Sender ID (default: "KWT-SMS")
     #   KWTSMS_TEST_MODE : "1" or "true" (also yes, on) to queue without delivering (default: "0")
-    #   KWTSMS_LOG_FILE  : JSONL log path (default: "kwtsms.log")
+    #   KWTSMS_LOG_FILE  : JSONL log path (default: empty, no log file)
     def self.from_env(env_file: ".env")
       file_env = KwtSMS.load_env_file(env_file)
 
@@ -84,7 +84,7 @@ module KwtSMS
       sender_id = get.call("KWTSMS_SENDER_ID", "KWT-SMS")
       # 1, true, yes, on (any case, trimmed) enable test mode; was == "1" only, so true sent live
       test_mode = %w[1 true yes on].include?(get.call("KWTSMS_TEST_MODE", "0").strip.downcase)
-      log_file  = get.call("KWTSMS_LOG_FILE", "kwtsms.log")
+      log_file  = get.call("KWTSMS_LOG_FILE", "")
 
       missing = []
       missing << "KWTSMS_USERNAME" if username.empty?

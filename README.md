@@ -72,7 +72,7 @@ KWTSMS_USERNAME=ruby_username
 KWTSMS_PASSWORD=ruby_password
 KWTSMS_SENDER_ID=YOUR-SENDER
 KWTSMS_TEST_MODE=1                # 1, true, yes or on (any case, spaces ignored) = test mode; any other value or unset = live
-KWTSMS_LOG_FILE=kwtsms.log
+KWTSMS_LOG_FILE=
 ```
 
 ### Direct Construction
@@ -83,7 +83,7 @@ sms = KwtSMS::Client.new(
   "ruby_password",
   sender_id: "YOUR-SENDER",
   test_mode: true,
-  log_file: "kwtsms.log"
+  log_file: ""
 )
 ```
 
@@ -347,15 +347,13 @@ Before going live:
 
 ## JSONL Logging
 
-Every API call is logged to a JSONL file (default: `kwtsms.log`):
+No log file is written by default. To keep one, set `log_file` or `KWTSMS_LOG_FILE` to a full path outside any web folder: it holds phone numbers and message texts. One JSON line per API call:
 
 ```json
 {"ts":"2026-03-06T12:00:00Z","endpoint":"send","request":{"username":"ruby_username","password":"***","mobile":"965XXXXXXXX","message":"Hello"},"response":{"result":"OK","msg-id":"12345"},"ok":true,"error":null}
 ```
 
 Passwords are always masked as `***`. Logging never crashes the main flow.
-
-Disable logging by setting `log_file: ""` in the constructor.
 
 ## Examples
 
