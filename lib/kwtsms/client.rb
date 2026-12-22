@@ -24,6 +24,9 @@ module KwtSMS
   #   placeholder instead of a sample mobile number (it belongs to a real person).
   #   balance = sms.balance
   class Client
+    CLIENT_REF_MAX_LEN = 128
+    CLIENT_REF_MAX_ENTRIES = 1000
+
     # user_agent reader added, the User-Agent sent on every call.
     attr_reader :username, :sender_id, :test_mode, :log_file,
                 :cached_balance, :cached_purchased, :user_agent
@@ -47,6 +50,9 @@ module KwtSMS
       @log_file = log_file
       @cached_balance = nil
       @cached_purchased = nil
+      # client_ref => :pending or the stored result; in this process only, never sent to the API.
+      @refs = {}
+      @refs_lock = Mutex.new
     end
 
     # Redact password from inspect/to_s output to prevent accidental exposure
@@ -214,8 +220,15 @@ module KwtSMS
     # @param mobile [String, Array<String>] Phone number(s). Normalized automatically.
     # @param message [String] SMS text. Cleaned automatically.
     # @param sender [String, nil] Optional sender ID override for this call only.
-    # @return [Hash] API response with result, msg-id, balance-after, etc.
-    def send_sms(mobile, message, sender: nil)
+    # @param client_ref [String, nil] Optional reference (max 128 characters, up to 200 numbers per call). A
+    #   repeat after an OK or unknown result returns that result and sends nothing. Never sent to the API.
+    # @return [Hash] API response with result, msg-id, balance-after, etc. Code "UNKNOWN_OUTCOME" means the
+    #   message may have been accepted: check your account before you send it again.
+    def send_sms(mobile, message, sender: nil, client_ref: nil)
+      if !client_ref.nil? && !(client_ref.is_a?(String) && client_ref.length.between?(1, CLIENT_REF_MAX_LEN))
+        return ref_error("client_ref must be 1 to #{CLIENT_REF_MAX_LEN} characters. Nothing was sent.")
+      end
+
       effective_sender = sender || @sender_id
 
       raw_list = mobile.is_a?(Array) ? mobile : [mobile]
@@ -260,6 +273,10 @@ module KwtSMS
       end
 
       if valid_numbers.length > 200
+        unless client_ref.nil?
+          return ref_error("client_ref works for at most 200 numbers per call. Nothing was sent.")
+        end
+
         result = send_bulk(valid_numbers, cleaned_message, effective_sender)
       else
         payload = creds.merge(
@@ -268,21 +285,7 @@ module KwtSMS
           "message" => cleaned_message,
           "test" => @test_mode ? "1" : "0"
         )
-        begin
-          result = KwtSMS.api_request("send", payload, @log_file, @user_agent) # UA
-        rescue RuntimeError => e
-          return {
-            "result" => "ERROR",
-            "code" => "NETWORK",
-            "description" => e.message,
-            "action" => "Check your internet connection and try again."
-          }
-        end
-        if result["result"] == "OK" && result.key?("balance-after")
-          @cached_balance = result["balance-after"].to_f
-        else
-          result = KwtSMS.enrich_error(result)
-        end
+        result = client_ref.nil? ? send_one(payload) : send_once(client_ref, payload)
       end
 
       result["invalid"] = invalid unless invalid.empty?
@@ -324,6 +327,78 @@ module KwtSMS
       { "username" => @username, "password" => @password }
     end
 
+    # One send call; every failure becomes a result.
+    def send_one(payload)
+      result = KwtSMS.api_request("send", payload, @log_file, @user_agent) # UA
+      if result["result"] == "OK" && result.key?("balance-after")
+        @cached_balance = result["balance-after"].to_f
+        result
+      else
+        KwtSMS.enrich_error(result)
+      end
+    rescue UnknownOutcomeError => e
+      { "result" => "ERROR", "code" => "UNKNOWN_OUTCOME", "description" => e.message,
+        "action" => API_ERRORS["UNKNOWN_OUTCOME"] }
+    rescue RuntimeError => e
+      { "result" => "ERROR", "code" => "NETWORK", "description" => e.message,
+        "action" => "Check your internet connection and try again." }
+    end
+
+    # send_one, at most once for this reference.
+    def send_once(ref, payload)
+      early = ref_begin(ref)
+      return early if early
+
+      result = nil
+      begin
+        result = send_one(payload)
+      ensure
+        ref_end(ref, result)
+      end
+      result
+    end
+
+    # A local refusal of a client_ref: nothing was sent.
+    def ref_error(description)
+      KwtSMS.enrich_error({ "result" => "ERROR", "code" => "ERR_INVALID_INPUT", "description" => description })
+    end
+
+    # Claim a reference. Returns a result to hand back (nothing is sent), or nil to go ahead.
+    def ref_begin(ref)
+      @refs_lock.synchronize do
+        stored = @refs[ref]
+        if stored.nil?
+          @refs[ref.dup] = :pending
+          @refs.delete(@refs.first[0]) while @refs.length > CLIENT_REF_MAX_ENTRIES
+          next nil
+        end
+        if stored == :pending
+          next { "result" => "ERROR", "code" => "SEND_IN_PROGRESS",
+                 "description" => "A send with this client_ref is still running. Nothing was sent.",
+                 "action" => API_ERRORS["SEND_IN_PROGRESS"] }
+        end
+        out = Marshal.load(Marshal.dump(stored))
+        if out["result"] == "OK"
+          out["already_sent"] = true
+          out["note"] = "Already sent with this client_ref. Nothing was sent again."
+        end
+        out
+      end
+    end
+
+    # Keep an OK or unknown result for the reference; forget it after anything else.
+    def ref_end(ref, result)
+      @refs_lock.synchronize do
+        next unless @refs.key?(ref)
+
+        if result && (result["result"] == "OK" || result["code"] == "UNKNOWN_OUTCOME")
+          @refs[ref] = Marshal.load(Marshal.dump(result))
+        else
+          @refs.delete(ref)
+        end
+      end
+    end
+
     # Internal: send to >200 pre-normalized numbers in batches of 200.
     def send_bulk(numbers, message, sender)
       batch_size = 200
@@ -354,7 +429,9 @@ module KwtSMS
           begin
             data = KwtSMS.api_request("send", payload, @log_file, @user_agent) # UA
           rescue RuntimeError => e
-            errors << { "batch" => i + 1, "code" => "NETWORK", "description" => e.message }
+            # A lost batch is reported and never resent; the next batch still goes.
+            code = e.is_a?(UnknownOutcomeError) ? "UNKNOWN_OUTCOME" : "NETWORK"
+            errors << { "batch" => i + 1, "code" => code, "description" => e.message }
             data = nil
             break
           end
@@ -390,7 +467,7 @@ module KwtSMS
                   "PARTIAL"
                 end
 
-      {
+      summary = {
         "result" => overall,
         "bulk" => true,
         "batches" => total_batches,
@@ -401,6 +478,13 @@ module KwtSMS
         "msg-ids" => msg_ids,
         "errors" => errors
       }
+      # Nothing accepted and a batch lost: the top level must not read as safe to resend.
+      lost = errors.find { |e| e["code"] == "UNKNOWN_OUTCOME" }
+      if ok_count == 0 && lost
+        summary.merge!("code" => "UNKNOWN_OUTCOME", "description" => lost["description"],
+                       "action" => API_ERRORS["UNKNOWN_OUTCOME"])
+      end
+      summary
     end
   end
 end

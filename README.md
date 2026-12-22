@@ -205,6 +205,17 @@ KwtSMS.enrich_error({"result" => "ERROR", "code" => "ERR003"})
 KwtSMS::API_ERRORS  # => Hash of all error codes with action messages
 ```
 
+## Unknown outcome and client reference
+
+If a send may have reached kwtSMS but the answer was lost (read timeout, connection reset, 5xx or non-JSON reply), the result has `"code" => "UNKNOWN_OUTCOME"`. Check the Sending Queue or message reports in your account before you send again. It is never retried automatically. `NETWORK` means the request never reached kwtSMS. In a bulk send the lost batch is listed in `result["errors"]` and the next batch is still sent. If no batch was accepted and at least one was lost, `result["code"]` is `"UNKNOWN_OUTCOME"` too.
+
+`send_sms` takes an optional `client_ref:` (max 128 characters, up to 200 numbers per call, kept in this client only, never sent to the API). The same reference after an OK or unknown result returns that result and sends nothing. While the first send is running it returns `SEND_IN_PROGRESS`. An API or network error does not keep the reference. Only the last 1000 references are remembered; older ones are dropped.
+
+```ruby
+result = sms.send_sms("965XXXXXXXX", "Your OTP for MYAPP is: 123456", client_ref: "order-1042-otp")
+puts result["action"] if result["code"] == "UNKNOWN_OUTCOME" # check the account before you send again
+```
+
 ## Bulk Send (>200 Numbers)
 
 When passing more than 200 numbers to `send_sms`, the library automatically:

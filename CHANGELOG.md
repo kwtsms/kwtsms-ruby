@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-10
+
+### Added
+- `UNKNOWN_OUTCOME` result when a send may have reached kwtSMS but the answer was lost. Check your account before you send again.
+- `send_sms` takes an optional `client_ref:`, so a repeated call does not send the same message twice.
+
 ## [0.5.1] - 2026-12-24
 
 ### Changed

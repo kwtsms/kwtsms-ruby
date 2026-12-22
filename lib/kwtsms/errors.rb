@@ -40,7 +40,10 @@ module KwtSMS
     "ERR036" => "Emoji are not supported.",
     # ERR037 added (HTTPS required).
     "ERR037" => "HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.",
-    "ERR_INVALID_INPUT" => "One or more phone numbers are invalid. See details above."
+    "ERR_INVALID_INPUT" => "One or more phone numbers are invalid. See details above.",
+    # Codes set by this library, not by the API.
+    "UNKNOWN_OUTCOME" => "The message may have been accepted. Check the Sending Queue or message reports in your kwtSMS account before you send it again.",
+    "SEND_IN_PROGRESS" => "Wait for the first send to finish before you use this client_ref again."
   }.freeze
 
   # Add an "action" field to API error responses with developer-friendly guidance.
