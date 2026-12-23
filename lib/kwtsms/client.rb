@@ -362,10 +362,13 @@ module KwtSMS
         result = send_one(payload)
       ensure
         # Timeout, Thread#kill or any other exit mid-send: the request may be out, so keep the reference.
-        if claimed
-          ref_end(ref, result || { "result" => "ERROR", "code" => "UNKNOWN_OUTCOME",
-                                   "description" => "The send was interrupted.",
-                                   "action" => API_ERRORS["UNKNOWN_OUTCOME"] })
+        # A further interrupt waits, so the reference is never left as running.
+        Thread.handle_interrupt(Object => :never) do
+          if claimed
+            ref_end(ref, result || { "result" => "ERROR", "code" => "UNKNOWN_OUTCOME",
+                                     "description" => "The send was interrupted.",
+                                     "action" => API_ERRORS["UNKNOWN_OUTCOME"] })
+          end
         end
       end
       result

@@ -135,11 +135,20 @@ module KwtSMS
     log_entry["ok"] = data["result"] == "OK"
     write_log(log_file, log_entry)
 
+    # A redirect, a null result or a server error without an ERR code is no verdict on a send.
+    if endpoint == "send"
+      refused = data["result"] != "OK" && data["code"].to_s.start_with?("ERR")
+      null_result = data.key?("result") && data["result"].nil?
+      if status.between?(300, 399) || null_result || (status >= 500 && !refused)
+        raise UnknownOutcomeError, "No clear result in response (HTTP #{status})"
+      end
+    end
+
     # A send answer that says neither OK nor why it failed tells nothing about the message.
     if endpoint == "send" && data["result"] != "OK"
       if data["code"].to_s.start_with?("ERR")
         data["result"] = "ERROR"
-      elsif data["result"] != "ERROR" || status >= 500
+      elsif data["result"] != "ERROR"
         raise UnknownOutcomeError, "No result in response (HTTP #{status})"
       end
     end

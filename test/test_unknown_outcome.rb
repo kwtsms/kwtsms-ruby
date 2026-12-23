@@ -419,6 +419,51 @@ class TestUnknownOutcome < Minitest::Test
     end
   end
 
+  def test_replies_that_are_no_verdict
+    cases = [
+      [300, '{"result":"ERROR","code":"ERR010","description":"x"}'],
+      [307, '{"result":"ERROR","code":"ERR010","description":"x"}'],
+      [307, '{"result":"OK","msg-id":"m1","numbers":1,"points-charged":1,"balance-after":9}'],
+      [200, '{"result":null,"code":"ERR010"}'],
+      [500, '{"result":null,"code":"ERR010"}'],
+      [200, '{"result":null}'],
+      [500, '{"result":"OK","msg-id":"m1","numbers":1,"points-charged":1,"balance-after":9}'],
+      [503, '{"result":"ERROR","code":"X1"}'],
+    ]
+    serve { |n, _| http(*cases[n - 1]) }
+    cases.each do |status, body|
+      assert_equal "UNKNOWN_OUTCOME", local { client.send_sms(NUMBER, "hi") }["code"], "#{status} #{body}"
+    end
+  end
+
+  def test_kill_during_ensure_does_not_leave_it_running
+    sms = client
+    sms.define_singleton_method(:ref_end) do |ref, result|
+      target = Thread.current
+      Thread.new { target.kill }.join
+      super(ref, result)
+    end
+    arrived = Queue.new
+    KwtSMS.stub(:api_request, lambda { |*|
+      arrived << true
+      sleep
+    }) do
+      thread = Thread.new do
+        Thread.current.report_on_exception = false
+        sms.send_sms(NUMBER, "hi", client_ref: "cut")
+      end
+      arrived.pop
+      # a first interrupt ends the send, the kill then lands in the ensure
+      thread.raise(ArgumentError)
+      begin
+        thread.join
+      rescue ArgumentError
+        # the kill wins when it is not held back
+      end
+      assert_kept_unknown(sms)
+    end
+  end
+
   def test_bulk_lost_batch
     serve { |n, _| n == 2 ? nil : http(200, OK_BODY) }
     numbers = (0...450).map { |i| format("9655%04d001", i) }
