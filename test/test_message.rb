@@ -140,6 +140,9 @@ class TestCleanMessage < Minitest::Test
     {"" => "", "plain" => "plain", "<b>x</b>" => "x", "a < b and c > d" => "a < b and c > d", "<a <b>" => "", "<<<" => "<<<", ">>><<" => ">>><<", "x<y" => "x<y", "<scr<script>ipt>" => "ipt>", "a<b>c<d" => "ac<d", "<>" => "<>", "1 < 2" => "1 < 2", "price <5 KD" => "price <5 KD", "a<br/>b<!-- c -->" => "ab"}.each do |c, want|
       assert_equal want, KwtSMS.strip_tags(c), c.inspect
     end
+    assert_equal "", KwtSMS.clean_message("<<x>a href=http://e.example>")
+    assert_equal "hi", KwtSMS.clean_message("<\u200bb>hi")
+    assert_equal "q", KwtSMS.clean_message("</<b>b>q")
   end
 
   def test_strip_tags_is_linear

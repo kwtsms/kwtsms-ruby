@@ -62,27 +62,28 @@ module KwtSMS
   #
   # Does NOT strip Arabic letters. Arabic text is fully supported.
   # Returns "" if the entire message was emoji or invisible characters.
-  # Removes HTML tags: "<" followed by a letter, "/" + letter, "!" or "?", up to the next ">".
-  # Other "<" stay, so "1 < 2" is kept. A scan, so long runs of "<" stay linear.
+  # Removes HTML tags in one pass.
+  # "<" opens a tag before a letter, "/" + letter, "!" or "?", so "1 < 2" is kept.
+  # Checked at every ">" on the text kept so far, so removing one tag cannot leave another.
   def self.strip_tags(text)
-    out = +""
-    i = 0
-    from = 0
-    while from < text.length
-      lt = text.index("<", from)
-      break if lt.nil?
-      unless text[lt + 1, 2].to_s.match?(/\A(?:\/?[A-Za-z]|[!?])/)
-        from = lt + 1
+    out = []
+    start = nil # position in out of the first open tag
+    text.each_char do |c|
+      if c == ">" && start
+        out.slice!(start..-1)
+        start = nil
         next
       end
-      gt = text.index(">", lt + 1)
-      break if gt.nil?
-      out << text[i...lt]
-      i = gt + 1
-      from = i
+      out << c
+      next if start || out.length < 2
+
+      if c.match?(/\A[A-Za-z!?]\z/) && out[-2] == "<"
+        start = out.length - 2
+      elsif c.match?(/\A[A-Za-z]\z/) && out.length > 2 && out[-2] == "/" && out[-3] == "<"
+        start = out.length - 3
+      end
     end
-    out << text[i..-1].to_s
-    out
+    out.join
   end
 
   def self.clean_message(text)
@@ -94,10 +95,7 @@ module KwtSMS
     # CRLF and lone CR become LF
     text = text.gsub(/\r\n?/, "\n")
 
-    # 2. Strip HTML tags
-    text = strip_tags(text)
-
-    # 3. Remove emojis and pictographic characters, hidden chars, directional chars,
+    # 2. Remove emojis and pictographic characters, hidden chars, directional chars,
     #    and C0/C1 control characters (except \n and \t)
     text = text.each_char.select do |c|
       cp = c.ord
@@ -113,6 +111,7 @@ module KwtSMS
       true
     end.join
 
-    text
+    # 3. Strip HTML tags last: a removed character can sit inside a tag
+    strip_tags(text)
   end
 end
