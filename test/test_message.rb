@@ -135,10 +135,9 @@ class TestCleanMessage < Minitest::Test
     assert_equal "Hello  123", result
   end
 
-  # strip_tags equals the old regex and stays linear
-  def test_strip_tags_matches_old_regex
-    # expected values are what the old gsub(/<[^>]*>/, "") returned
-    {"" => "", "plain" => "plain", "<b>x</b>" => "x", "a < b and c > d" => "a  d", "<a <b>" => "", "<<<" => "<<<", ">>><<" => ">>><<", "x<y" => "x<y", "<scr<script>ipt>" => "ipt>", "a<b>c<d" => "ac<d", "<>" => ""}.each do |c, want|
+  # strip_tags removes only real tags and stays linear
+  def test_strip_tags_tricky_inputs
+    {"" => "", "plain" => "plain", "<b>x</b>" => "x", "a < b and c > d" => "a < b and c > d", "<a <b>" => "", "<<<" => "<<<", ">>><<" => ">>><<", "x<y" => "x<y", "<scr<script>ipt>" => "ipt>", "a<b>c<d" => "ac<d", "<>" => "<>", "1 < 2" => "1 < 2", "price <5 KD" => "price <5 KD", "a<br/>b<!-- c -->" => "ab"}.each do |c, want|
       assert_equal want, KwtSMS.strip_tags(c), c.inspect
     end
   end
@@ -147,5 +146,11 @@ class TestCleanMessage < Minitest::Test
     t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     KwtSMS.strip_tags("<" * 200_000)
     assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0, :<, 1.0
+  end
+
+  def test_emoji_line_endings_and_hidden_marks
+    assert_equal "", KwtSMS.clean_message("\u231A\u23F0\u2B50\u2B55\u2B1B\u25FD")
+    assert_equal "a\nb\nc", KwtSMS.clean_message("a\r\nb\rc")
+    assert_equal "abcde", KwtSMS.clean_message("a\u061Cb\u180Ec\u0085d\u200Ee")
   end
 end

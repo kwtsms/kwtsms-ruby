@@ -381,4 +381,13 @@ class TestValidatePhoneFormat < Minitest::Test
     assert valid
     assert_nil error
   end
+
+  def test_digits_of_other_scripts_are_dropped_and_invalid
+    assert_equal "9655000000", KwtSMS.normalize_phone("9655000\u096B000")
+    ["\u096F" * 8, "9655000000\u0966", "\uFF19\uFF16\uFF1550000000"].each do |raw|
+      valid, error = KwtSMS.validate_phone_input(raw)
+      refute valid
+      assert_includes error, "not supported"
+    end
+  end
 end

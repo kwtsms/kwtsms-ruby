@@ -17,7 +17,8 @@ module KwtSMS
     "\u200E", # left-to-right mark
     "\u200F", # right-to-left mark
     "\u202A", "\u202B", "\u202C", "\u202D", "\u202E", # LRE, RLE, PDF, LRO, RLO
-    "\u2066", "\u2067", "\u2068", "\u2069"             # LRI, RLI, FSI, PDI
+    "\u2066", "\u2067", "\u2068", "\u2069",            # LRI, RLI, FSI, PDI
+    "\u061C", "\u180E"                                # Arabic letter mark, Mongolian vowel separator
   ].freeze
 
   STRIP_CHARS_SET = (HIDDEN_CHARS + DIRECTIONAL_CHARS).to_set.freeze
@@ -39,6 +40,11 @@ module KwtSMS
       (cp >= 0x1F000 && cp <= 0x1F0FF) ||  # mahjong tiles + playing cards
       (cp >= 0x1F1E0 && cp <= 0x1F1FF) ||  # regional indicator symbols (country flags)
       cp == 0x20E3 ||                       # combining enclosing keycap
+      (cp >= 0x231A && cp <= 0x231B) ||    # watch, hourglass
+      (cp >= 0x23E9 && cp <= 0x23FA) ||    # media buttons, clocks
+      (cp >= 0x25FD && cp <= 0x25FE) ||    # small squares
+      (cp >= 0x2B1B && cp <= 0x2B1C) ||    # large squares
+      cp == 0x2B50 || cp == 0x2B55 ||       # star, circle
       (cp >= 0xE0000 && cp <= 0xE007F)     # tags block (subdivision flags)
   end
 
@@ -56,18 +62,24 @@ module KwtSMS
   #
   # Does NOT strip Arabic letters. Arabic text is fully supported.
   # Returns "" if the entire message was emoji or invisible characters.
-  # Removes HTML tags: same result as text.gsub(/<[^>]*>/, "") but linear on long runs of "<".
-  # CodeQL rb/polynomial-redos.
+  # Removes HTML tags: "<" followed by a letter, "/" + letter, "!" or "?", up to the next ">".
+  # Other "<" stay, so "1 < 2" is kept. A scan, so long runs of "<" stay linear.
   def self.strip_tags(text)
     out = +""
     i = 0
-    while i < text.length
-      lt = text.index("<", i)
+    from = 0
+    while from < text.length
+      lt = text.index("<", from)
       break if lt.nil?
+      unless text[lt + 1, 2].to_s.match?(/\A(?:\/?[A-Za-z]|[!?])/)
+        from = lt + 1
+        next
+      end
       gt = text.index(">", lt + 1)
       break if gt.nil?
       out << text[i...lt]
       i = gt + 1
+      from = i
     end
     out << text[i..-1].to_s
     out
@@ -79,8 +91,11 @@ module KwtSMS
     # 1. Convert Arabic-Indic and Extended Arabic-Indic digits to Latin
     text = text.tr(ARABIC_DIGITS + EXTENDED_ARABIC_DIGITS, LATIN_DIGITS)
 
+    # CRLF and lone CR become LF
+    text = text.gsub(/\r\n?/, "\n")
+
     # 2. Strip HTML tags
-    text = strip_tags(text) # linear, same result as gsub(/<[^>]*>/, "") (CodeQL rb/polynomial-redos)
+    text = strip_tags(text)
 
     # 3. Remove emojis and pictographic characters, hidden chars, directional chars,
     #    and C0/C1 control characters (except \n and \t)
