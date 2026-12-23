@@ -347,17 +347,26 @@ module KwtSMS
 
     # send_one, at most once for this reference.
     def send_once(ref, payload)
-      early = ref_begin(ref, content_hash(payload))
-      return early if early
-
+      content = content_hash(payload)
+      claimed = false
       result = nil
       begin
+        early = nil
+        # A kill or timeout waits until the claim is noted, so a claimed reference always reaches the ensure.
+        Thread.handle_interrupt(Object => :never) do
+          early = ref_begin(ref, content)
+          claimed = early.nil?
+        end
+        return early if early
+
         result = send_one(payload)
       ensure
         # Timeout, Thread#kill or any other exit mid-send: the request may be out, so keep the reference.
-        ref_end(ref, result || { "result" => "ERROR", "code" => "UNKNOWN_OUTCOME",
-                                 "description" => "The send was interrupted.",
-                                 "action" => API_ERRORS["UNKNOWN_OUTCOME"] })
+        if claimed
+          ref_end(ref, result || { "result" => "ERROR", "code" => "UNKNOWN_OUTCOME",
+                                   "description" => "The send was interrupted.",
+                                   "action" => API_ERRORS["UNKNOWN_OUTCOME"] })
+        end
       end
       result
     end

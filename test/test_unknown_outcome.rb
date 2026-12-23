@@ -405,6 +405,20 @@ class TestUnknownOutcome < Minitest::Test
     assert_equal 1, calls
   end
 
+  def test_kill_between_claim_and_send_does_not_leave_it_running
+    sms = client
+    sms.define_singleton_method(:ref_begin) do |ref, content|
+      early = super(ref, content)
+      target = Thread.current
+      Thread.new { target.kill }.join if early.nil?
+      early
+    end
+    KwtSMS.stub(:api_request, ->(*) { { "result" => "OK" } }) do
+      Thread.new { sms.send_sms(NUMBER, "hi", client_ref: "cut") }.join
+      assert_kept_unknown(sms)
+    end
+  end
+
   def test_bulk_lost_batch
     serve { |n, _| n == 2 ? nil : http(200, OK_BODY) }
     numbers = (0...450).map { |i| format("9655%04d001", i) }
