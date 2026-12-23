@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "digest"
 require "set"
 
 module KwtSMS
@@ -346,14 +347,17 @@ module KwtSMS
 
     # send_one, at most once for this reference.
     def send_once(ref, payload)
-      early = ref_begin(ref)
+      early = ref_begin(ref, content_hash(payload))
       return early if early
 
       result = nil
       begin
         result = send_one(payload)
       ensure
-        ref_end(ref, result)
+        # Timeout, Thread#kill or any other exit mid-send: the request may be out, so keep the reference.
+        ref_end(ref, result || { "result" => "ERROR", "code" => "UNKNOWN_OUTCOME",
+                                 "description" => "The send was interrupted.",
+                                 "action" => API_ERRORS["UNKNOWN_OUTCOME"] })
       end
       result
     end
@@ -363,21 +367,38 @@ module KwtSMS
       KwtSMS.enrich_error({ "result" => "ERROR", "code" => "ERR_INVALID_INPUT", "description" => description })
     end
 
+    # Fingerprint of what a send would deliver; number order does not matter (numbers arrive without duplicates).
+    def content_hash(payload)
+      content = [payload["mobile"].split(",").sort, payload["message"], payload["sender"], payload["test"]]
+      Digest::SHA256.hexdigest(JSON.generate(content))
+    end
+
     # Claim a reference. Returns a result to hand back (nothing is sent), or nil to go ahead.
-    def ref_begin(ref)
+    def ref_begin(ref, content)
       @refs_lock.synchronize do
         stored = @refs[ref]
         if stored.nil?
-          @refs[ref.dup] = :pending
-          @refs.delete(@refs.first[0]) while @refs.length > CLIENT_REF_MAX_ENTRIES
+          @refs[ref.dup] = { content: content, result: :pending }
+          # Drop the oldest finished ones only: a running send must keep its reference.
+          while @refs.length > CLIENT_REF_MAX_ENTRIES
+            oldest, = @refs.find { |_, entry| entry[:result] != :pending }
+            break unless oldest
+
+            @refs.delete(oldest)
+          end
           next nil
         end
-        if stored == :pending
+        if stored[:content] != content
+          next { "result" => "ERROR", "code" => "REFERENCE_REUSED",
+                 "description" => "This client reference was already used for a different message.",
+                 "action" => API_ERRORS["REFERENCE_REUSED"] }
+        end
+        if stored[:result] == :pending
           next { "result" => "ERROR", "code" => "SEND_IN_PROGRESS",
                  "description" => "A send with this client_ref is still running. Nothing was sent.",
                  "action" => API_ERRORS["SEND_IN_PROGRESS"] }
         end
-        out = Marshal.load(Marshal.dump(stored))
+        out = Marshal.load(Marshal.dump(stored[:result]))
         if out["result"] == "OK"
           out["already_sent"] = true
           out["note"] = "Already sent with this client_ref. Nothing was sent again."
@@ -392,7 +413,7 @@ module KwtSMS
         next unless @refs.key?(ref)
 
         if result && (result["result"] == "OK" || result["code"] == "UNKNOWN_OUTCOME")
-          @refs[ref] = Marshal.load(Marshal.dump(result))
+          @refs[ref][:result] = Marshal.load(Marshal.dump(result))
         else
           @refs.delete(ref)
         end

@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 require "socket"
+require "timeout"
 
 # Transport cases run against a local TCP server, never the live API.
 class TestUnknownOutcome < Minitest::Test
@@ -263,6 +264,145 @@ class TestUnknownOutcome < Minitest::Test
       refute sms.send_sms(NUMBER, "hi", client_ref: "ref-0").key?("already_sent")
     end
     assert_equal 1002, calls
+  end
+
+  REUSED = {
+    "result" => "ERROR",
+    "code" => "REFERENCE_REUSED",
+    "description" => "This client reference was already used for a different message.",
+    "action" => "Use a new reference for each new message."
+  }.freeze
+
+  # Stub the API; the block gets a counter of the calls made.
+  def counting_api(&block)
+    calls = []
+    KwtSMS.stub(:api_request, lambda { |*|
+      calls << 1
+      { "result" => "OK" }
+    }) { block.call(calls) }
+  end
+
+  def test_finished_reference_with_other_content_is_refused
+    counting_api do |calls|
+      sms = client
+      sms.send_sms(NUMBER, "hi", client_ref: "r1")
+      assert_equal REUSED, sms.send_sms(NUMBER, "other code", client_ref: "r1")
+      assert_equal REUSED, sms.send_sms("96550000002", "hi", client_ref: "r1")
+      assert_equal REUSED, sms.send_sms(NUMBER, "hi", sender: "OTHER", client_ref: "r1")
+      sms.instance_variable_set(:@test_mode, false)
+      assert_equal REUSED, sms.send_sms(NUMBER, "hi", client_ref: "r1")
+      assert_equal 1, calls.length
+    end
+  end
+
+  def test_number_order_and_duplicates_do_not_matter
+    counting_api do |calls|
+      sms = client
+      sms.send_sms([NUMBER, "96550000002"], "hi", client_ref: "r1")
+      again = sms.send_sms(["96550000002", NUMBER, "+#{NUMBER}"], "hi", client_ref: "r1")
+      assert_equal true, again["already_sent"]
+      assert_equal 1, calls.length
+    end
+  end
+
+  # Holds the first api_request open until the block is done.
+  def with_slow_send(sms)
+    arrived = Queue.new
+    release = Queue.new
+    calls = 0
+    answer = lambda do |*|
+      calls += 1
+      if calls == 1
+        arrived << true
+        release.pop
+      end
+      { "result" => "OK" }
+    end
+    KwtSMS.stub(:api_request, answer) do
+      first = Thread.new { sms.send_sms(NUMBER, "hi", client_ref: "slow") }
+      arrived.pop
+      yield
+      release << true
+      assert_equal "OK", first.value["result"]
+    end
+  end
+
+  def test_running_reference_with_other_content_is_refused
+    sms = client
+    with_slow_send(sms) do
+      assert_equal REUSED, sms.send_sms(NUMBER, "other", client_ref: "slow")
+    end
+  end
+
+  # Also covers growth: the running reference is the oldest entry the whole time.
+  def test_limit_never_drops_a_running_reference
+    sms = client
+    with_slow_send(sms) do
+      1005.times { |i| sms.send_sms(NUMBER, "hi", client_ref: "n#{i}") }
+      assert_equal "SEND_IN_PROGRESS", sms.send_sms(NUMBER, "hi", client_ref: "slow")["code"]
+      assert_equal 1000, sms.instance_variable_get(:@refs).length
+    end
+  end
+
+  def test_store_grows_when_nothing_is_finished
+    sms = client
+    release = Queue.new
+    arrived = Queue.new
+    KwtSMS.stub(:api_request, lambda { |*|
+      arrived << true
+      release.pop
+      { "result" => "OK" }
+    }) do
+      threads = (0...1002).map do |i|
+        thread = Thread.new { sms.send_sms(NUMBER, "hi", client_ref: "p#{i}") }
+        arrived.pop
+        thread
+      end
+      assert_equal "SEND_IN_PROGRESS", sms.send_sms(NUMBER, "hi", client_ref: "p0")["code"]
+      1002.times { release << true }
+      threads.each(&:join)
+    end
+  end
+
+  # The same reference again after an interrupted send: unknown, nothing sent.
+  def assert_kept_unknown(sms)
+    result = sms.send_sms(NUMBER, "hi", client_ref: "cut")
+    assert_equal "UNKNOWN_OUTCOME", result["code"], result.inspect
+    assert_equal KwtSMS::API_ERRORS["UNKNOWN_OUTCOME"], result["action"]
+  end
+
+  def test_timeout_during_send_keeps_the_reference
+    sms = client
+    calls = 0
+    KwtSMS.stub(:api_request, lambda { |*|
+      calls += 1
+      sleep(2) if calls == 1
+      { "result" => "OK" }
+    }) do
+      assert_raises(Timeout::Error) { Timeout.timeout(0.1) { sms.send_sms(NUMBER, "hi", client_ref: "cut") } }
+      assert_kept_unknown(sms)
+    end
+    assert_equal 1, calls
+  end
+
+  def test_thread_kill_during_send_keeps_the_reference
+    sms = client
+    arrived = Queue.new
+    calls = 0
+    KwtSMS.stub(:api_request, lambda { |*|
+      calls += 1
+      if calls == 1
+        arrived << true
+        sleep
+      end
+      { "result" => "OK" }
+    }) do
+      thread = Thread.new { sms.send_sms(NUMBER, "hi", client_ref: "cut") }
+      arrived.pop
+      thread.kill.join
+      assert_kept_unknown(sms)
+    end
+    assert_equal 1, calls
   end
 
   def test_bulk_lost_batch

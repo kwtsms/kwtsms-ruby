@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `UNKNOWN_OUTCOME` result when a send may have reached kwtSMS but the answer was lost. Check your account before you send again.
-- `send_sms` takes an optional `client_ref:`, so a repeated call does not send the same message twice.
+- `send_sms` takes an optional `client_ref:`, so a repeated call does not send the same message twice. The same reference with other content returns `REFERENCE_REUSED` and sends nothing. A call with a reference and more than 200 numbers is refused. A send stopped by `Timeout.timeout` or `Thread#kill` keeps its reference as unknown.
 
 ## [0.5.1] - 2026-12-24
 
