@@ -5,7 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.0] - 2026-12-30
+
+### Added
+- ERR038 and the list of blocked numbers in the send result.
+- `UNKNOWN_OUTCOME` result when a send may have reached kwtSMS but the answer was lost. Check your account before you send again.
+- `send_sms` takes an optional `client_ref:`, so a repeated call does not send the same message twice. The same reference with other content returns `REFERENCE_REUSED` and sends nothing. A call with a reference and more than 200 numbers is refused. A send stopped by `Timeout.timeout` or `Thread#kill` keeps its reference as unknown.
+
+### Changed
+- Message cleaning keeps text such as "1 < 2", and phone numbers with digits other than 0-9, Arabic or Persian are refused.
+
+### Fixed
+- Bug fixes.
 
 ## [0.5.1] - 2026-12-24
 

@@ -148,6 +148,8 @@ Credit values (`points-charged`, `balance-after`, balance) use the exact decimal
 
 **Never call `balance` after `send_sms`.** The send response already includes your updated balance in `balance-after`.
 
+Numbers whose owners block SMS get nothing and cost nothing: an OK result lists them in `result["blocked-numbers"]`; when every number is blocked, `result["code"]` is `ERR038` (more than 200 numbers: see `result["errors"]`).
+
 ### send_with_retry
 
 Send with optional retry on ERR028. ERR028 comes from Duplicate SMS protection, which is opt-in per account (in the account's API settings). When it is on and any number in the request was sent the same message within the account's window (10 seconds by default, configurable per account), the whole request is rejected with ERR028 and nothing is charged. Retry is off by default (`max_retries: 0`); set `wait_seconds:` to your account's window.
@@ -203,6 +205,17 @@ KwtSMS.enrich_error({"result" => "ERROR", "code" => "ERR003"})
 
 # Access all error codes
 KwtSMS::API_ERRORS  # => Hash of all error codes with action messages
+```
+
+## Unknown outcome and client reference
+
+If a send may have reached kwtSMS but the answer was lost (read timeout, connection reset, 5xx or non-JSON reply), the result has `"code" => "UNKNOWN_OUTCOME"`. Check the Sending Queue or message reports in your account before you send again. It is never retried automatically. `NETWORK` means the request never reached kwtSMS. In a bulk send the lost batch is listed in `result["errors"]` and the next batch is still sent. If no batch was accepted and at least one was lost, `result["code"]` is `"UNKNOWN_OUTCOME"` too.
+
+`send_sms` takes an optional `client_ref:` (max 128 characters, up to 200 numbers per call, kept in this client only, never sent to the API). The same reference with the same numbers, message, sender ID and test flag after an OK or unknown result returns that result and sends nothing. While the first send is running it returns `SEND_IN_PROGRESS`. The same reference with other content returns `REFERENCE_REUSED` and sends nothing: use a new reference for each new message. A call with a reference and more than 200 numbers is refused and nothing is sent. An API or network error does not keep the reference. A send stopped by a timeout or a killed thread keeps it as unknown. The last 1000 references are remembered; the oldest finished ones are dropped, never one whose send is still running.
+
+```ruby
+result = sms.send_sms("965XXXXXXXX", "Your OTP for MYAPP is: 123456", client_ref: "order-1042-otp")
+puts result["action"] if result["code"] == "UNKNOWN_OUTCOME" # check the account before you send again
 ```
 
 ## Bulk Send (>200 Numbers)
