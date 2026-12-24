@@ -148,6 +148,8 @@ Credit values (`points-charged`, `balance-after`, balance) use the exact decimal
 
 **Never call `balance` after `send_sms`.** The send response already includes your updated balance in `balance-after`.
 
+Numbers whose owners block SMS get nothing and cost nothing: an OK result lists them in `result["blocked-numbers"]`; when every number is blocked, `result["code"]` is `ERR038`.
+
 ### send_with_retry
 
 Send with optional retry on ERR028. ERR028 comes from Duplicate SMS protection, which is opt-in per account (in the account's API settings). When it is on and any number in the request was sent the same message within the account's window (10 seconds by default, configurable per account), the whole request is rejected with ERR028 and nothing is charged. Retry is off by default (`max_retries: 0`); set `wait_seconds:` to your account's window.

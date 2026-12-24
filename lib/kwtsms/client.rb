@@ -443,6 +443,7 @@ module KwtSMS
 
       msg_ids = []
       errors = []
+      blocked = []
       total_nums = 0
       total_pts = 0
       last_balance = nil
@@ -473,6 +474,7 @@ module KwtSMS
 
         if data && data["result"] == "OK"
           msg_ids << (data["msg-id"] || "")
+          blocked.concat(data["blocked-numbers"] || [])
           total_nums += (data["numbers"] || batch.length).to_i
           # to_f, the API may return decimal credits; to_i cut 1.5 to 1
           total_pts += (data["points-charged"] || 0).to_f
@@ -511,6 +513,7 @@ module KwtSMS
         "msg-ids" => msg_ids,
         "errors" => errors
       }
+      summary["blocked-numbers"] = blocked unless blocked.empty?
       # Nothing accepted and a batch lost: the top level must not read as safe to resend.
       lost = errors.find { |e| e["code"] == "UNKNOWN_OUTCOME" }
       if ok_count == 0 && lost
