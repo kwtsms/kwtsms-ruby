@@ -148,7 +148,7 @@ Credit values (`points-charged`, `balance-after`, balance) use the exact decimal
 
 **Never call `balance` after `send_sms`.** The send response already includes your updated balance in `balance-after`.
 
-Numbers whose owners block SMS get nothing and cost nothing: an OK result lists them in `result["blocked-numbers"]`; when every number is blocked, `result["code"]` is `ERR038`.
+Numbers whose owners block SMS get nothing and cost nothing: an OK result lists them in `result["blocked-numbers"]`; when every number is blocked, `result["code"]` is `ERR038` (more than 200 numbers: see `result["errors"]`).
 
 ### send_with_retry
 

@@ -474,7 +474,8 @@ module KwtSMS
 
         if data && data["result"] == "OK"
           msg_ids << (data["msg-id"] || "")
-          blocked.concat(data["blocked-numbers"] || [])
+          list = data["blocked-numbers"]
+          blocked.concat(list) if list.is_a?(Array)
           total_nums += (data["numbers"] || batch.length).to_i
           # to_f, the API may return decimal credits; to_i cut 1.5 to 1
           total_pts += (data["points-charged"] || 0).to_f

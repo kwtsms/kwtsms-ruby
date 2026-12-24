@@ -44,6 +44,15 @@ class TestBlockedNumbers < Minitest::Test
     assert_equal %w[first second], client.send_sms(MANY, "hi")["blocked-numbers"]
   end
 
+  def test_bulk_with_an_unreadable_blocked_list_keeps_the_result
+    ["965", 5, { "a" => 1 }, nil].each do |value|
+      answer(200, "result" => "OK", "msg-id" => "abc", "blocked-numbers" => value)
+      result = client.send_sms(MANY, "hi")
+      assert_equal "OK", result["result"]
+      refute result.key?("blocked-numbers")
+    end
+  end
+
   def test_bulk_without_blocked_numbers_has_no_field
     answer(200, "result" => "OK", "msg-id" => "abc")
     refute client.send_sms(MANY, "hi").key?("blocked-numbers")
