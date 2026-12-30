@@ -16,7 +16,7 @@ module KwtSMS
     "ERR009" => "Message is empty. Provide a non-empty message text.",
     "ERR010" => "Account balance is zero. Recharge credits at kwtsms.com.",
     "ERR011" => "Insufficient balance for this send. Buy more credits at kwtsms.com.",
-    "ERR012" => "Message is too long (over 6 SMS pages). Shorten your message.",
+    "ERR012" => "Message is too long (over 7 SMS pages). Shorten your message.",
     "ERR013" => "Send queue is full (1000 messages). Wait a moment and try again.",
     "ERR019" => "No delivery reports found for this message.",
     "ERR020" => "Message ID does not exist. Make sure you saved the msg-id from the send response.",
@@ -40,7 +40,12 @@ module KwtSMS
     "ERR036" => "Emoji are not supported.",
     # ERR037 added (HTTPS required).
     "ERR037" => "HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.",
-    "ERR_INVALID_INPUT" => "One or more phone numbers are invalid. See details above."
+    "ERR038" => "The number does not accept SMS from kwtSMS. Nothing was charged. Do not send to this number again.",
+    "ERR_INVALID_INPUT" => "One or more phone numbers are invalid. See details above.",
+    # Codes set by this library, not by the API.
+    "UNKNOWN_OUTCOME" => "The message may have been accepted. Check the Sending Queue or message reports in your kwtSMS account before you send it again.",
+    "SEND_IN_PROGRESS" => "Wait for the first send to finish before you use this client_ref again.",
+    "REFERENCE_REUSED" => "Use a new reference for each new message."
   }.freeze
 
   # Add an "action" field to API error responses with developer-friendly guidance.

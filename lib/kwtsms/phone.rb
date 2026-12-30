@@ -178,6 +178,9 @@ module KwtSMS
     [true, nil]
   end
 
+  # A decimal digit that is not ASCII, Arabic-Indic or Persian
+  UNSUPPORTED_DIGIT = /(?![0-9\u0660-\u0669\u06F0-\u06F9])\p{Nd}/.freeze
+
   # Normalize phone to kwtSMS format: digits only, no leading zeros.
   # Converts Arabic-Indic and Extended Arabic-Indic digits to Latin,
   # strips all non-digit characters, strips leading zeros,
@@ -228,6 +231,11 @@ module KwtSMS
 
     # 2. Email address entered by mistake
     return [false, "'#{safe}' is an email address, not a phone number", ""] if raw.include?("@")
+
+    # Dropping a digit of another script would change the number, so refuse it
+    if raw.match?(UNSUPPORTED_DIGIT)
+      return [false, "'#{safe}' contains digits that are not supported. Use 0-9 or Arabic digits", ""]
+    end
 
     # 3. Normalize
     normalized = normalize_phone(raw)
