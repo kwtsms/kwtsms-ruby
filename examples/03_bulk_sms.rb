@@ -2,8 +2,8 @@
 
 # Bulk SMS example: sending to many recipients
 #
-# kwtsms automatically handles batching for >200 numbers:
-# - Splits into batches of 200
+# kwtsms automatically handles batching for >500 numbers:
+# - Splits into batches of 500
 # - 0.5s delay between batches
 # - ERR013 (queue full) retry with 30s/60s/120s backoff
 

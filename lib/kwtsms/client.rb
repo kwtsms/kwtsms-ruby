@@ -221,7 +221,7 @@ module KwtSMS
     # @param mobile [String, Array<String>] Phone number(s). Normalized automatically.
     # @param message [String] SMS text. Cleaned automatically.
     # @param sender [String, nil] Optional sender ID override for this call only.
-    # @param client_ref [String, nil] Optional reference (max 128 characters, up to 200 numbers per call). A
+    # @param client_ref [String, nil] Optional reference (max 128 characters, up to 500 numbers per call). A
     #   repeat after an OK or unknown result returns that result and sends nothing. Never sent to the API.
     # @return [Hash] API response with result, msg-id, balance-after, etc. Code "UNKNOWN_OUTCOME" means the
     #   message may have been accepted: check your account before you send it again.
@@ -273,9 +273,9 @@ module KwtSMS
         })
       end
 
-      if valid_numbers.length > 200
+      if valid_numbers.length > 500
         unless client_ref.nil?
-          return ref_error("client_ref works for at most 200 numbers per call. Nothing was sent.")
+          return ref_error("client_ref works for at most 500 numbers per call. Nothing was sent.")
         end
 
         result = send_bulk(valid_numbers, cleaned_message, effective_sender)
@@ -432,9 +432,9 @@ module KwtSMS
       end
     end
 
-    # Internal: send to >200 pre-normalized numbers in batches of 200.
+    # Internal: send to >500 pre-normalized numbers in batches of 500.
     def send_bulk(numbers, message, sender)
-      batch_size = 200
+      batch_size = 500
       batch_delay = 0.5
       err013_wait = [30, 60, 120]
 

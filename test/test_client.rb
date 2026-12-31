@@ -574,8 +574,8 @@ class TestClientSendBulk < Minitest::Test
     stub_request(:post, "https://www.kwtsms.com/API/send/")
       .to_return(
         status: 200,
-        body: { "result" => "OK", "msg-id" => "B1", "numbers" => 200,
-                "points-charged" => 200, "balance-after" => 800 }.to_json,
+        body: { "result" => "OK", "msg-id" => "B1", "numbers" => 500,
+                "points-charged" => 500, "balance-after" => 800 }.to_json,
         headers: { "Content-Type" => "application/json" }
       ).then
       .to_return(
@@ -591,8 +591,8 @@ class TestClientSendBulk < Minitest::Test
       assert result["bulk"]
       assert_equal 2, result["batches"]
       assert_equal ["B1", "B2"], result["msg-ids"]
-      assert_equal 201, result["numbers"]
-      assert_equal 201, result["points-charged"]
+      assert_equal 501, result["numbers"]
+      assert_equal 501, result["points-charged"]
       assert_in_delta 799.0, result["balance-after"]
       assert_empty result["errors"]
     end
@@ -602,7 +602,7 @@ class TestClientSendBulk < Minitest::Test
   def test_bulk_send_keeps_decimal_points
     numbers = (1..201).map { |i| "9659876#{i.to_s.rjust(4, '0')}" }
     stub_request(:post, "https://www.kwtsms.com/API/send/")
-      .to_return(status: 200, body: { "result" => "OK", "msg-id" => "B1", "numbers" => 200,
+      .to_return(status: 200, body: { "result" => "OK", "msg-id" => "B1", "numbers" => 500,
                                       "points-charged" => 300.5, "balance-after" => 699.5 }.to_json,
                  headers: { "Content-Type" => "application/json" }).then
       .to_return(status: 200, body: { "result" => "OK", "msg-id" => "B2", "numbers" => 1,
@@ -616,8 +616,8 @@ class TestClientSendBulk < Minitest::Test
   end
 
   # replaces the live 250-number bulk test (it sent to generated
-  # numbers that belong to real people); same 200 + 50 batching, webmock only.
-  def test_bulk_send_250_numbers_batches_200_and_50
+  # numbers that belong to real people); same 500 + 50 batching, webmock only.
+  def test_bulk_send_550_numbers_batches_500_and_50
     numbers = (0...250).map { |i| format("9659876%04d", i) }
     batch_sizes = []
 
@@ -625,8 +625,8 @@ class TestClientSendBulk < Minitest::Test
       .with { |req| batch_sizes << JSON.parse(req.body)["mobile"].split(",").length }
       .to_return(
         status: 200,
-        body: { "result" => "OK", "msg-id" => "B1", "numbers" => 200,
-                "points-charged" => 200, "balance-after" => 800 }.to_json,
+        body: { "result" => "OK", "msg-id" => "B1", "numbers" => 500,
+                "points-charged" => 500, "balance-after" => 800 }.to_json,
         headers: { "Content-Type" => "application/json" }
       ).then
       .to_return(
@@ -637,14 +637,14 @@ class TestClientSendBulk < Minitest::Test
       )
 
     @client.stub(:sleep, nil) do
-      result = @client.send_sms(numbers, "Bulk test 250 numbers")
+      result = @client.send_sms(numbers, "Bulk test 550 numbers")
       assert_equal "OK", result["result"]
       assert result["bulk"]
-      assert_equal [200, 50], batch_sizes
+      assert_equal [500, 50], batch_sizes
       assert_equal 2, result["batches"]
       assert_equal %w[B1 B2], result["msg-ids"]
-      assert_equal 250, result["numbers"]
-      assert_equal 250, result["points-charged"]
+      assert_equal 550, result["numbers"]
+      assert_equal 550, result["points-charged"]
       assert_in_delta 750.0, result["balance-after"]
       assert_in_delta 750.0, @client.cached_balance
       assert_empty result["errors"]
@@ -657,8 +657,8 @@ class TestClientSendBulk < Minitest::Test
     stub_request(:post, "https://www.kwtsms.com/API/send/")
       .to_return(
         status: 200,
-        body: { "result" => "OK", "msg-id" => "B1", "numbers" => 200,
-                "points-charged" => 200, "balance-after" => 800 }.to_json,
+        body: { "result" => "OK", "msg-id" => "B1", "numbers" => 500,
+                "points-charged" => 500, "balance-after" => 800 }.to_json,
         headers: { "Content-Type" => "application/json" }
       ).then
       .to_return(

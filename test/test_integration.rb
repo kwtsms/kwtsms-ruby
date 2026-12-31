@@ -7,7 +7,7 @@ require_relative "test_helper"
 # queued test messages from the Sending Queue). Test sends hold credits.
 # sends go only to KWTSMS_TEST_NUMBER (env_test_number in test_helper.rb skips
 # when unset); the live 250-number bulk test is removed, batching is covered offline in
-# test_client.rb (test_bulk_send_250_numbers_batches_200_and_50).
+# test_client.rb (test_bulk_send_550_numbers_batches_500_and_50).
 class TestIntegration < Minitest::Test
   def setup
     WebMock.allow_net_connect!
