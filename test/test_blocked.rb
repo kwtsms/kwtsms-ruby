@@ -6,7 +6,7 @@ class TestBlockedNumbers < Minitest::Test
   URL = "https://www.kwtsms.com/API/send/" # stubbed by WebMock, never contacted
   TEXT = "The number does not accept SMS from kwtSMS. Nothing was charged. Do not send to this number again."
   # Generated range, only ever sent to WebMock.
-  MANY = (0..200).map { |i| (96_550_000_100 + i).to_s }
+  MANY = (0..500).map { |i| (96_550_000_100 + i).to_s }
   NUMBER, OTHER = MANY
 
   def client

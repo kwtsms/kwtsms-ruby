@@ -569,7 +569,7 @@ class TestClientSendBulk < Minitest::Test
   end
 
   def test_bulk_send_splits_into_batches
-    numbers = (1..201).map { |i| "9659876#{i.to_s.rjust(4, '0')}" }
+    numbers = (1..501).map { |i| "9659876#{i.to_s.rjust(4, '0')}" }
 
     stub_request(:post, "https://www.kwtsms.com/API/send/")
       .to_return(
@@ -600,7 +600,7 @@ class TestClientSendBulk < Minitest::Test
 
   # decimal credits in batch replies are summed, not cut
   def test_bulk_send_keeps_decimal_points
-    numbers = (1..201).map { |i| "9659876#{i.to_s.rjust(4, '0')}" }
+    numbers = (1..501).map { |i| "9659876#{i.to_s.rjust(4, '0')}" }
     stub_request(:post, "https://www.kwtsms.com/API/send/")
       .to_return(status: 200, body: { "result" => "OK", "msg-id" => "B1", "numbers" => 500,
                                       "points-charged" => 300.5, "balance-after" => 699.5 }.to_json,
@@ -618,7 +618,7 @@ class TestClientSendBulk < Minitest::Test
   # replaces the live 250-number bulk test (it sent to generated
   # numbers that belong to real people); same 500 + 50 batching, webmock only.
   def test_bulk_send_550_numbers_batches_500_and_50
-    numbers = (0...250).map { |i| format("9659876%04d", i) }
+    numbers = (0...550).map { |i| format("9659876%04d", i) }
     batch_sizes = []
 
     stub_request(:post, "https://www.kwtsms.com/API/send/")
@@ -652,7 +652,7 @@ class TestClientSendBulk < Minitest::Test
   end
 
   def test_bulk_send_partial_failure
-    numbers = (1..401).map { |i| "9659876#{i.to_s.rjust(4, '0')}" }
+    numbers = (1..1001).map { |i| "9659876#{i.to_s.rjust(4, '0')}" }
 
     stub_request(:post, "https://www.kwtsms.com/API/send/")
       .to_return(

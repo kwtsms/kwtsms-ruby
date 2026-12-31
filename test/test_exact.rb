@@ -69,7 +69,7 @@ class TestExactCredits < Minitest::Test
     stub_request(:post, SEND_URL).to_return(
       answers.map { |a| { status: 200, body: a.to_json, headers: { "Content-Type" => "application/json" } } }
     )
-    numbers = (1..201).map { |i| "9659876#{i.to_s.rjust(4, "0")}" }
+    numbers = (1..501).map { |i| "9659876#{i.to_s.rjust(4, "0")}" }
     @client.stub(:sleep, nil) do
       result = @client.send_sms(numbers, "Bulk")
       assert_equal 3, result["points-charged"]

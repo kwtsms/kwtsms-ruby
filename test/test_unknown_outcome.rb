@@ -177,7 +177,7 @@ class TestUnknownOutcome < Minitest::Test
 
   def test_bulk_nothing_accepted
     serve { |n, _| n == 1 ? http(200, '{"result":"ERROR","code":"ERR010"}') : http(502, "") }
-    numbers = (0...450).map { |i| format("9655%04d001", i) }
+    numbers = (0...1050).map { |i| format("9655%04d001", i) }
     result = local { client.send_sms(numbers, "hi") }
     assert_equal "ERROR", result["result"]
     assert_equal "UNKNOWN_OUTCOME", result["code"]
@@ -246,7 +246,7 @@ class TestUnknownOutcome < Minitest::Test
       ["", "x" * 129, 5].each do |ref|
         assert_equal "ERR_INVALID_INPUT", client.send_sms(NUMBER, "hi", client_ref: ref)["code"]
       end
-      many = (0...201).map { |i| format("9655%04d001", i) }
+      many = (0...501).map { |i| format("9655%04d001", i) }
       assert_equal "ERR_INVALID_INPUT", client.send_sms(many, "hi", client_ref: "big")["code"]
     end
     assert_empty @seen
@@ -466,7 +466,7 @@ class TestUnknownOutcome < Minitest::Test
 
   def test_bulk_lost_batch
     serve { |n, _| n == 2 ? nil : http(200, OK_BODY) }
-    numbers = (0...450).map { |i| format("9655%04d001", i) }
+    numbers = (0...1050).map { |i| format("9655%04d001", i) }
     result = local { client.send_sms(numbers, "hi") }
     assert_equal "PARTIAL", result["result"]
     refute result.key?("code")
