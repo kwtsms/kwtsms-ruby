@@ -195,8 +195,9 @@ module KwtSMS
     phone = phone.sub(/\A0+/, "")
     # 4. Strip domestic trunk prefix (leading 0 after country code)
     #    e.g. 9660559... -> 966559..., 97105x -> 9715x
+    # A local number of 9 digits or less can start like a foreign code: it keeps its 0
     cc = find_country_code(phone)
-    if cc
+    if cc && phone.length > 9
       local = phone[cc.length..]
       if local && local.start_with?("0")
         phone = cc + local.sub(/\A0+/, "")

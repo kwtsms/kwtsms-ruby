@@ -72,6 +72,11 @@ class TestNormalizePhone < Minitest::Test
   end
 
   # Trunk prefix stripping
+  def test_short_local_number_keeps_its_zero
+    assert_equal "98000000", KwtSMS.normalize_phone("98000000")
+    assert_equal "55012345", KwtSMS.normalize_phone("55012345")
+  end
+
   def test_strips_saudi_trunk_zero
     assert_equal "966559123456", KwtSMS.normalize_phone("9660559123456")
   end
