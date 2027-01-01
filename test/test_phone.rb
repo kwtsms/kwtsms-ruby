@@ -397,4 +397,17 @@ class TestValidatePhoneFormat < Minitest::Test
       assert_includes error, "not supported"
     end
   end
+
+  def test_kuwait_number_without_country_code
+    ["98000000", "98100000", "66000000", "41000000", "9800 0000", "098000000"].each do |raw|
+      valid, error = KwtSMS.validate_phone_input(raw)
+      refute valid
+      assert_includes error, "add 965 in front"
+    end
+    ["+98000000", "0098000000", "22110000", "980000000", "\u0660\u066098000000"].each do |raw|
+      valid, error = KwtSMS.validate_phone_input(raw)
+      refute valid
+      refute_includes error, "965"
+    end
+  end
 end

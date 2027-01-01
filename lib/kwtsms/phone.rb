@@ -258,7 +258,13 @@ module KwtSMS
 
     # 7. Country-specific format validation
     format_valid, format_error = validate_phone_format(normalized)
-    return [false, format_error, normalized] unless format_valid
+    unless format_valid
+      # A Kuwait number typed without 965 looks like the start of another country's number
+      if normalized.match?(/\A[4569]\d{7}\z/) && !raw.match?(/\+|\A(00|\u0660\u0660|\u06f0\u06f0)/)
+        format_error = "'#{safe}' has no country code or is not complete. For a Kuwait number add 965 in front, for example 965XXXXXXXX"
+      end
+      return [false, format_error, normalized]
+    end
 
     [true, nil, normalized]
   end
