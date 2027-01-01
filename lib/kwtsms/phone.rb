@@ -199,7 +199,8 @@ module KwtSMS
     cc = find_country_code(phone)
     if cc && phone.length > 9
       local = phone[cc.length..]
-      if local && local.start_with?("0")
+      # Some countries keep the 0 (Ivory Coast): a number that is valid with it stays as it is
+      if local && local.start_with?("0") && !validate_phone_format(phone)[0]
         phone = cc + local.sub(/\A0+/, "")
       end
     end

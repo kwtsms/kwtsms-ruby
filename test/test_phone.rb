@@ -79,6 +79,8 @@ class TestNormalizePhone < Minitest::Test
 
   def test_strips_saudi_trunk_zero
     assert_equal "966559123456", KwtSMS.normalize_phone("9660559123456")
+    # Ivory Coast keeps its 0
+    assert_equal "2250712345678", KwtSMS.normalize_phone("2250712345678")
   end
 
   def test_strips_saudi_trunk_zero_with_plus
